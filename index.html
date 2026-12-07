@@ -842,14 +842,15 @@
             const totalPages = pageSize === Infinity ? 1 : Math.ceil(displayedRows.length / pageSize);
             let page = parseInt(input.value);
             if (isNaN(page) || page < 1) { input.value = currentPage; return; }
-            page = Math.min(page, totalPages);
+            page = Math.max(1, Math.min(page, totalPages));
+            if (page === currentPage) { input.value = page; return; }
             currentPage = page;
             renderTableBodyOnly(displayedRows, true);
         }
 
         [pageInput, topPageInput].forEach(input => {
             input.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') { jumpToPage(input); input.blur(); e.preventDefault(); }
+                if (e.key === 'Enter') { input.blur(); e.preventDefault(); } // blur 時會跳頁
                 // 不讓 / 鍵觸發搜尋框快速鍵
                 e.stopPropagation();
             });
@@ -2088,8 +2089,6 @@
         }
 
         function applySortAndRender() {
-            const sorted = getSortedBaseRows();
-
             // 更新表頭視覺狀態
             const ths = tableHeader.querySelectorAll('th');
             for (let i = 1; i < ths.length; i++) {
@@ -2098,11 +2097,7 @@
                 updateThSortVisual(ths[i], keyIdx >= 0 ? sortKeys[keyIdx] : null, keyIdx, sortKeys.length);
             }
 
-            renderTableBodyOnly(sorted);
-            if (searchInput.value) filterTable(searchInput.value);
-            else recordCount.innerText = colFilters.size > 0
-                ? `篩選結果：${sorted.length} 筆`
-                : `共 ${sorted.length} 筆`;
+            filterTable(searchInput.value); // 重新套用搜尋並更新表身與筆數
         }
 
         // 嚴格數字判定：整串必須是數字才算，避免 "2026-08-05" 被 parseFloat 讀成 2026、
