@@ -1180,7 +1180,12 @@
             dataTable.classList.add('hidden');
             toolbar.classList.add('hidden');
             emptyState.style.display = 'flex';
-            tableBody.querySelectorAll('td.dup-cell').forEach(td => td.classList.remove('dup-cell'));
+            // 舊資料不能只是藏起來，表格、選單與彈窗裡的內容都要清掉
+            [tableHeader, tableBody, colFilterList, colFilterTitle, cellDetailTitle, cellDetailMeta,
+             cellDetailContent, colStatsName, colStatsTypeTag, colStatsContent].forEach(el => el.replaceChildren());
+            colFilterSearch.value = '';
+            cellDetailModal.classList.add('hidden');
+            colStatsModal.classList.add('hidden');
             updateExportScopeBtn();
             paginationBar.classList.add('hidden');
             pageNavControls.classList.add('hidden');
