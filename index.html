@@ -1127,40 +1127,46 @@
             URL.revokeObjectURL(url);
         }
 
-        function resetUI() {
+        // 換資料（新檔案、切換 JSON 資料表、清空）時，所有跟著舊表格走的狀態都要歸零
+        function resetTableState() {
             currentData = [];
             headers = [];
+            displayedRows = [];
+            currentPage = 1;
             sortKeys = [];
             colWidths.clear();
             updateColWidthStyles();
-            detectedArrays = {};
-            pasteInput.value = '';
-            fileInput.value = '';
-            searchInput.value = '';
-            tableSelector.innerHTML = '';
-            tableSelectorContainer.classList.add('hidden');
-            colVisMenu.classList.add('hidden');
-            colVisOptions.innerHTML = '';
             hiddenColumns.clear();
             updateColVisStyles();
-            
-            dataTable.classList.add('hidden');
-            toolbar.classList.add('hidden');
-            emptyState.style.display = 'flex';
-            tableBody.querySelectorAll('td.dup-cell').forEach(td => td.classList.remove('dup-cell'));
-            displayedRows = [];
-            exportScope = 'view';
-            updateExportScopeBtn();
-            currentPage = 1;
-            paginationBar.classList.add('hidden');
-            pageNavControls.classList.add('hidden');
-            toolbarPageNav.classList.add('hidden');
-            topPageNavControls.style.display = 'none';
             colFilters.clear();
             colFilterMenu.classList.add('hidden');
             rowMarks.clear();
             rowMarkMenu.classList.add('hidden');
             sessionStorage.removeItem('datalens_row_marks');
+            searchInput.value = '';
+            searchInput.classList.remove('border-red-400', 'ring-1', 'ring-red-300');
+            exportScope = 'view';
+        }
+
+        function resetUI() {
+            resetTableState();
+            detectedArrays = {};
+            pasteInput.value = '';
+            fileInput.value = '';
+            tableSelector.innerHTML = '';
+            tableSelectorContainer.classList.add('hidden');
+            colVisMenu.classList.add('hidden');
+            colVisOptions.innerHTML = '';
+
+            dataTable.classList.add('hidden');
+            toolbar.classList.add('hidden');
+            emptyState.style.display = 'flex';
+            tableBody.querySelectorAll('td.dup-cell').forEach(td => td.classList.remove('dup-cell'));
+            updateExportScopeBtn();
+            paginationBar.classList.add('hidden');
+            pageNavControls.classList.add('hidden');
+            toolbarPageNav.classList.add('hidden');
+            topPageNavControls.style.display = 'none';
         }
 
         function copyToClipboard(text) {
@@ -1290,18 +1296,7 @@
         }
 
         function processJsonArray(dataArray, arrayName) {
-            currentData = [];
-            headers = [];
-            sortKeys = [];
-            colWidths.clear();
-            updateColWidthStyles();
-            hiddenColumns.clear();
-            updateColVisStyles();
-            colFilters.clear();
-            colFilterMenu.classList.add('hidden');
-            rowMarks.clear();
-            rowMarkMenu.classList.add('hidden');
-            sessionStorage.removeItem('datalens_row_marks');
+            resetTableState();
 
             try {
                 const headerSet = new Set();
@@ -1332,18 +1327,7 @@
         }
 
         function processCSV(text) {
-            currentData = [];
-            headers = [];
-            sortKeys = [];
-            colWidths.clear();
-            updateColWidthStyles();
-            hiddenColumns.clear();
-            updateColVisStyles();
-            colFilters.clear();
-            colFilterMenu.classList.add('hidden');
-            rowMarks.clear();
-            rowMarkMenu.classList.add('hidden');
-            sessionStorage.removeItem('datalens_row_marks');
+            resetTableState();
 
             try {
                 const delimiter = getDelimiter();
