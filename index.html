@@ -924,7 +924,7 @@
 
         clearBtn.addEventListener('click', () => {
             if (confirm('確定要清空目前的所有資料與暫存嗎？')) {
-                sessionStorage.removeItem(STORAGE_KEY);
+                clearSession();
                 resetUI();
                 showToast('已清空所有資料');
             }
@@ -1226,9 +1226,16 @@
                     sessionStorage.setItem(STORAGE_KEY, text);
                     saveSessionMeta({ delimiter: delimiterSelect.value, custom: customDelimiter.value, header: headerCheck.checked });
                 }
-                catch (e) { showToast('檔案過大，無法暫存'); }
+                catch (e) {
+                    clearSession(); // 不清掉的話，重新整理會跑出上一份資料
+                    showToast('檔案過大，重新整理後不會保留');
+                }
             }
             return ok;
+        }
+
+        function clearSession() {
+            [STORAGE_KEY, META_KEY, 'datalens_row_marks'].forEach(k => sessionStorage.removeItem(k));
         }
 
         function saveSessionMeta(meta) {
