@@ -1333,9 +1333,12 @@
             hiddenColumns.clear();
             updateColVisStyles();
             colFilters.clear();
-            colFilterMenu.classList.add('hidden');
             rowMarks.clear();
-            rowMarkMenu.classList.add('hidden');
+            hideAllMenus();
+            // 彈窗裡是舊資料的內容，關閉並清掉
+            closeModal(cellDetailModal);
+            closeModal(colStatsModal);
+            [cellDetailTitle, cellDetailMeta, cellDetailContent, colStatsName, colStatsTypeTag, colStatsContent].forEach(el => el.replaceChildren());
             sessionStorage.removeItem('datalens_row_marks');
             searchInput.value = '';
             searchInput.classList.remove('border-red-400', 'ring-1', 'ring-red-300');
@@ -1361,11 +1364,8 @@
             emptyState.style.display = 'flex';
             toggleInputArea(true);
             // 舊資料不能只是藏起來，表格、選單與彈窗裡的內容都要清掉
-            [tableHeader, tableBody, colFilterList, colFilterTitle, cellDetailTitle, cellDetailMeta,
-             cellDetailContent, colStatsName, colStatsTypeTag, colStatsContent].forEach(el => el.replaceChildren());
+            [tableHeader, tableBody, colFilterList, colFilterTitle].forEach(el => el.replaceChildren());
             colFilterSearch.value = '';
-            closeModal(cellDetailModal);
-            closeModal(colStatsModal);
             updateExportScopeBtn();
             paginationBar.classList.add('hidden');
             pageNavControls.classList.add('hidden');
