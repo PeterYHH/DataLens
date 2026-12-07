@@ -603,6 +603,7 @@
                     <div class="flex items-baseline gap-2"><code class="kbd">peter</code><span class="text-gray-600">全欄位搜尋（不分大小寫）</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">name:bob</code><span class="text-gray-600">只在 name 欄搜尋</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">age&gt;30</code><span class="text-gray-600">數字或日期比較（&gt; &gt;= &lt; &lt;= = !=）</span></div>
+                    <div class="flex items-baseline gap-2"><code class="kbd">city=tokyo</code><span class="text-gray-600">整格完全相同（!= 為不同），欄名要打完整</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">/^A.*/</code><span class="text-gray-600">正規表達式</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">-bob</code><span class="text-gray-600">排除符合的列</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">"new york"</code><span class="text-gray-600">引號保留空白（含字面 OR）</span></div>
@@ -2051,10 +2052,17 @@
                 return { type: 'contains', col: colIdx, value: s.toLowerCase(), negate };
             }
 
+            // 文字的 = 與 != 是「整格相同」（不分大小寫）；數字與日期走下面的比較
+            const textTarget = (op, text) => {
+                if (op !== '=' && op !== '!=') return null;
+                const isNumOrDate = parseDate(text) || toNumber(text.trim().replace(/^([+-]?)\./, '$10.')) !== null;
+                return isNumOrDate ? null : { text: text.trim().toLowerCase() };
+            };
+
             // 比較運算（必須在指定欄）
             const cmpMatch = s.match(/^(>=|<=|!=|=|>|<)\s*(.+)$/);
             if (cmpMatch && colIdx >= 0) {
-                const target = parseCompareTarget(cmpMatch[2]);
+                const target = textTarget(cmpMatch[1], cmpMatch[2]) || parseCompareTarget(cmpMatch[2]);
                 if (target) return { type: 'compare', col: colIdx, op: cmpMatch[1], target, negate };
             }
             // 或者整個 token 是 col>30 形式（無 colon 但有比較）
@@ -2062,7 +2070,9 @@
                 const m2 = raw.replace(/^-/, '').match(/^([^<>=!:\s]+)(>=|<=|!=|=|>|<)\s*(.+)$/);
                 if (m2) {
                     const idx = findColumnIndex(m2[1]);
-                    const target = parseCompareTarget(m2[3]);
+                    // 欄名要完全相同才當文字比對，避免 id=abc 這類網址片段被誤判成條件
+                    const isExactName = idx >= 0 && String(headers[idx]).toLowerCase() === m2[1].toLowerCase();
+                    const target = (isExactName && textTarget(m2[2], m2[3])) || parseCompareTarget(m2[3]);
                     if (idx >= 0 && target) return { type: 'compare', col: idx, op: m2[2], target, negate };
                 }
             }
@@ -2101,6 +2111,7 @@
 
         // 回傳 [儲存格值, 條件值]；型別對不上時回傳 null（視為不符合）
         function getComparePair(cell, target) {
+            if (target.text !== undefined) return [String(cell ?? '').trim().toLowerCase(), target.text];
             const date = parseDate(cell);
             if (target.date) {
                 if (!date) return null;
