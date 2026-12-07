@@ -1243,6 +1243,7 @@
         }
 
         function detectAndProcess(text, shouldSave = false) {
+            text = text.replace(/^\uFEFF/, ''); // 去掉檔頭的隱形字元 BOM
             const ok = parseAndShow(text, shouldSave);
             // 解析成功才暫存，避免壞掉的內容蓋掉上一份
             if (ok && shouldSave) {
