@@ -1031,7 +1031,9 @@
             }
 
             // 匯出範圍：預設跟著畫面走（含搜尋、欄位篩選、排序結果）
-            const sourceRows = (exportScope === 'view') ? displayedRows : currentData;
+            // 沒有篩掉任何列時切換鈕是隱藏的，一律照畫面順序匯出
+            const isSubset = displayedRows.length !== currentData.length;
+            const sourceRows = (exportScope === 'all' && isSubset) ? currentData : displayedRows;
             if (sourceRows.length === 0) {
                 alert('目前的搜尋／篩選結果沒有資料，請調整條件或切換匯出範圍為「全部」');
                 return;
