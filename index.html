@@ -2561,6 +2561,12 @@
             });
         }
 
+        // 表格捲動後選單會跟欄位脫節，直接關閉
+        tableContainer.addEventListener('scroll', () => {
+            colFilterMenu.classList.add('hidden');
+            rowMarkMenu.classList.add('hidden');
+        });
+
         function openColFilter(colIndex, btnEl) {
             colFilterMenuCol = colIndex;
             colFilterTitle.textContent = `篩選：${headers[colIndex] || ''}`;
@@ -2580,9 +2586,12 @@
 
             // 定位（fixed，出現在按鈕下方）
             const rect = btnEl.getBoundingClientRect();
-            colFilterMenu.style.top = `${rect.bottom + 4}px`;
-            colFilterMenu.style.left = `${Math.min(rect.left, window.innerWidth - 268)}px`;
             colFilterMenu.classList.remove('hidden');
+            // 先顯示才量得到大小；超出畫面就往回推
+            const top = Math.min(rect.bottom + 4, window.innerHeight - colFilterMenu.offsetHeight - 8);
+            const left = Math.min(rect.left, window.innerWidth - colFilterMenu.offsetWidth - 8);
+            colFilterMenu.style.top = `${Math.max(4, top)}px`;
+            colFilterMenu.style.left = `${Math.max(4, left)}px`;
             colFilterSearch.focus();
         }
 
