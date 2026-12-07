@@ -910,7 +910,7 @@
         convertBtn.addEventListener('click', () => {
             const text = pasteInput.value;
             if (text.trim()) {
-                if (detectAndProcess(text, true)) setLastFile(null);
+                if (detectAndProcess(text, true)) { cancelPendingLoad(); setLastFile(null); }
             } else if (lastFile) handleFile(lastFile);
             else alert('請先上傳檔案或貼上內容');
         });
@@ -1333,6 +1333,7 @@
         }
 
         function resetUI() {
+            cancelPendingLoad();
             resetTableState();
             detectedArrays = new Map();
             colFilterVals = [];
@@ -1409,19 +1410,28 @@
             return /^(PK\x03\x04|%PDF-)/.test(text) || text.includes('\0');
         }
 
+        // 連續開檔時只認最後一個；清空或改用貼上的內容後，還在讀的舊檔也作廢
+        let loadSeq = 0;
+        function cancelPendingLoad() {
+            loadSeq++;
+            loader.style.display = 'none';
+        }
+
         function handleFile(file) {
+            const seq = ++loadSeq;
+            fileInput.value = ''; // 馬上清掉，之後才能再選同一個檔案
             loader.style.display = 'block';
             emptyState.style.display = 'none';
             const reader = new FileReader();
             reader.onload = (e) => {
+                if (seq !== loadSeq) return;
                 const text = e.target.result;
                 if (isBinaryContent(text)) alert(`「${file.name}」不是文字檔，無法開啟，目前的資料沒有變動。\n\nExcel 檔請先另存成 CSV 再上傳。`);
                 else if (detectAndProcess(text, true)) setLastFile(file);
                 loader.style.display = 'none';
-                fileInput.value = ''; 
                 restoreEmptyState();
             };
-            reader.onerror = () => { alert('讀取失敗'); loader.style.display = 'none'; restoreEmptyState(); };
+            reader.onerror = () => { if (seq !== loadSeq) return; alert('讀取失敗'); loader.style.display = 'none'; restoreEmptyState(); };
             reader.readAsText(file, encodingSelect.value);
         }
 
