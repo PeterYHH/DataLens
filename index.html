@@ -2076,6 +2076,7 @@
                 document.removeEventListener('mouseup', onUp);
                 resizer.classList.remove('resizing');
                 document.body.classList.remove('is-resizing');
+                dragEndTime = Date.now(); // 拖窄時放開點會落在 th 上，避免誤觸排序
                 // 恢復 draggable（延遲避免 click 事件誤觸排序）
                 setTimeout(() => { th.draggable = true; }, 0);
             };
