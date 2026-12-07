@@ -1142,8 +1142,7 @@
                     let md = makeRow(exportHeaders) + '\n';
                     md += '| ' + exportHeaders.map(() => '---').join(' | ') + ' |\n';
                     exportRows.forEach(row => md += makeRow(row) + '\n');
-                    copyToClipboard(md);
-                    showToast('已複製 Markdown');
+                    copyToClipboard(md, '已複製 Markdown');
                 }
             } catch (err) {
                 console.error(err);
@@ -1213,20 +1212,22 @@
             topPageNavControls.style.display = 'none';
         }
 
-        function copyToClipboard(text) {
+        async function copyToClipboard(text, successMsg = `已複製 (${text.length} 字)`) {
+            const prevFocus = document.activeElement;
             const textarea = document.createElement('textarea');
             textarea.value = text;
             textarea.style.position = 'fixed';
             textarea.style.opacity = '0';
             document.body.appendChild(textarea);
             textarea.select();
-            try {
-                document.execCommand('copy');
-                const len = text.length;
-                const displayMsg = len > 20 ? text.substring(0, 20) + '...' : text;
-                showToast(`已複製 (${len} 字)`);
-            } catch (err) { showToast('複製失敗'); }
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (err) { /* 改用下面的新方法 */ }
             document.body.removeChild(textarea);
+            prevFocus?.focus?.({ preventScroll: true });
+            if (!ok) {
+                try { await navigator.clipboard.writeText(text); ok = true; } catch (err) { /* 兩種都失敗 */ }
+            }
+            showToast(ok ? successMsg : '複製失敗');
         }
 
         function showToast(message) {
