@@ -1098,7 +1098,7 @@
                     downloadBlob(JSON.stringify(jsonOutput, null, 2), `${baseName}.json`, 'application/json');
                     showToast('已匯出 JSON');
                 } else if (type === 'md') {
-                    const makeRow = (arr) => '| ' + arr.map(c => String(c||'').replace(/\|/g, '\\|').replace(/\n/g, '<br>')).join(' | ') + ' |';
+                    const makeRow = (arr) => '| ' + arr.map(c => String(c ?? '').replace(/\|/g, '\\|').replace(/\n/g, '<br>')).join(' | ') + ' |';
                     let md = makeRow(exportHeaders) + '\n';
                     md += '| ' + exportHeaders.map(() => '---').join(' | ') + ' |\n';
                     exportRows.forEach(row => md += makeRow(row) + '\n');
