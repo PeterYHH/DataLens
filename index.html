@@ -731,6 +731,7 @@
         let rowIndexCache = { data: null, map: null }; // 以下兩個快取在 currentData 換掉時自動失效
         let dupMapCache = { data: null, map: null };
         const MAX_ALL_CELLS = 200000; // 「全部」一次顯示超過這個格數會很慢
+        let allowHugePage = false; // 使用者已同意一次顯示大量資料
         let searchTimer = null;
         let exportScope = 'view'; // 'view' = 只匯出目前搜尋/篩選結果，'all' = 匯出全部
         let currentPage = 1;
@@ -825,6 +826,7 @@
             const tooMany = value === 'all' && displayedRows.length * headers.length > MAX_ALL_CELLS;
             if (!tooMany || confirm(`一次顯示 ${displayedRows.length.toLocaleString()} 筆可能會讓瀏覽器變慢或沒有回應，要繼續嗎？`)) {
                 pageSize = value === 'all' ? Infinity : parseInt(value);
+                allowHugePage = tooMany;
                 currentPage = 1;
                 renderTableBodyOnly(displayedRows, true);
             }
@@ -1201,6 +1203,7 @@
             displayedRows = [];
             currentPage = 1;
             sortedCache = null;
+            allowHugePage = false;
             rowIndexCache = dupMapCache = { data: null, map: null };
             sortKeys = [];
             colWidths.clear();
@@ -1622,11 +1625,6 @@
         // --- Rendering ---
 
         function renderTable(headers, rows) {
-            // 載入大檔時若還停在「全部」，改回每頁 100 筆
-            if (pageSize === Infinity && rows.length * headers.length > MAX_ALL_CELLS) {
-                pageSize = 100;
-                syncPageSizeSelects();
-            }
             renderTableHeader(headers);
             renderTableBodyOnly(rows);
         }
@@ -2045,6 +2043,11 @@
         
         function renderTableBodyOnly(rows, keepPage = false) {
             displayedRows = rows;
+            // 還停在「全部」但資料變多了（載入大檔、清除篩選），且使用者沒同意過 → 改回每頁 100 筆
+            if (pageSize === Infinity && !allowHugePage && rows.length * headers.length > MAX_ALL_CELLS) {
+                pageSize = 100;
+                syncPageSizeSelects();
+            }
             if (!keepPage) currentPage = 1;
 
             const total = rows.length;
