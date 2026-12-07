@@ -717,6 +717,11 @@
         let rowMarkPickerOrigIdx = -1;
         let dupHighlightEnabled = false;
         let displayedRows = [];
+        let sortedCache = null; // 篩選＋排序後的結果，搜尋打字時不必重排
+        let rowIndexCache = { data: null, map: null }; // 以下兩個快取在 currentData 換掉時自動失效
+        let dupMapCache = { data: null, map: null };
+        const MAX_ALL_CELLS = 200000; // 「全部」一次顯示超過這個格數會很慢
+        let searchTimer = null;
         let exportScope = 'view'; // 'view' = 只匯出目前搜尋/篩選結果，'all' = 匯出全部
         let currentPage = 1;
         let pageSize = 100;
@@ -806,18 +811,22 @@
             }
         });
 
-        pageSizeSelect.addEventListener('change', () => {
-            pageSize = pageSizeSelect.value === 'all' ? Infinity : parseInt(pageSizeSelect.value);
-            topPageSizeSelect.value = pageSizeSelect.value;
-            currentPage = 1;
-            renderTableBodyOnly(displayedRows, true);
-        });
+        function changePageSize(value) {
+            const tooMany = value === 'all' && displayedRows.length * headers.length > MAX_ALL_CELLS;
+            if (!tooMany || confirm(`一次顯示 ${displayedRows.length.toLocaleString()} 筆可能會讓瀏覽器變慢或沒有回應，要繼續嗎？`)) {
+                pageSize = value === 'all' ? Infinity : parseInt(value);
+                currentPage = 1;
+                renderTableBodyOnly(displayedRows, true);
+            }
+            syncPageSizeSelects();
+        }
 
-        topPageSizeSelect.addEventListener('change', () => {
-            pageSize = topPageSizeSelect.value === 'all' ? Infinity : parseInt(topPageSizeSelect.value);
-            pageSizeSelect.value = topPageSizeSelect.value;
-            currentPage = 1;
-            renderTableBodyOnly(displayedRows, true);
+        function syncPageSizeSelects() {
+            pageSizeSelect.value = topPageSizeSelect.value = pageSize === Infinity ? 'all' : String(pageSize);
+        }
+
+        [pageSizeSelect, topPageSizeSelect].forEach(select => {
+            select.addEventListener('change', () => changePageSize(select.value));
         });
 
         prevPageBtn.addEventListener('click', () => {
@@ -883,7 +892,17 @@
             else alert('請先上傳檔案或貼上內容');
         });
 
-        searchInput.addEventListener('input', (e) => filterTable(e.target.value));
+        // 停止打字 150ms 後才搜尋，資料多時輸入才不會卡
+        searchInput.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(flushSearch, 150);
+        });
+
+        function flushSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = null;
+            filterTable(searchInput.value);
+        }
         
         tableSelector.addEventListener('change', (e) => {
             const key = e.target.value;
@@ -1053,6 +1072,8 @@
                 return;
             }
 
+            if (searchTimer) flushSearch(); // 剛打完字就匯出時，先套用搜尋
+
             // 匯出範圍：預設跟著畫面走（含搜尋、欄位篩選、排序結果）
             // 沒有篩掉任何列時切換鈕是隱藏的，一律照畫面順序匯出
             const isSubset = displayedRows.length !== currentData.length;
@@ -1169,6 +1190,8 @@
             headers = [];
             displayedRows = [];
             currentPage = 1;
+            sortedCache = null;
+            rowIndexCache = dupMapCache = { data: null, map: null };
             sortKeys = [];
             colWidths.clear();
             updateColWidthStyles();
@@ -1576,6 +1599,11 @@
         // --- Rendering ---
 
         function renderTable(headers, rows) {
+            // 載入大檔時若還停在「全部」，改回每頁 100 筆
+            if (pageSize === Infinity && rows.length * headers.length > MAX_ALL_CELLS) {
+                pageSize = 100;
+                syncPageSizeSelects();
+            }
             renderTableHeader(headers);
             renderTableBodyOnly(rows);
         }
@@ -1738,7 +1766,8 @@
         function applyDupHighlightDOM() {
             tableBody.querySelectorAll('td.dup-cell').forEach(td => td.classList.remove('dup-cell'));
             if (!dupHighlightEnabled || !currentData.length || !headers.length) return;
-            const dupMap = buildDupMap();
+            if (dupMapCache.data !== currentData) dupMapCache = { data: currentData, map: buildDupMap() };
+            const dupMap = dupMapCache.map;
             tableBody.querySelectorAll('tr').forEach(tr => {
                 const cells = tr.querySelectorAll('td');
                 // cells[0] = 行號欄，cells[1+] = 資料欄
@@ -2001,7 +2030,10 @@
             const pageRows = rows.slice(rowOffset, rowOffset + effSize);
 
             // 建立 row reference → originalRowIndex 映射，用於行標記
-            const rowIndexMap = new Map(currentData.map((r, i) => [r, i]));
+            if (rowIndexCache.data !== currentData) {
+                rowIndexCache = { data: currentData, map: new Map(currentData.map((r, i) => [r, i])) };
+            }
+            const rowIndexMap = rowIndexCache.map;
 
             tableBody.innerHTML = '';
             const fragment = document.createDocumentFragment();
@@ -2083,12 +2115,17 @@
         }
 
         // 欄位篩選 + 排序後的資料，搜尋以此為基礎，才不會一搜尋就掉排序
+        // 結果會快取；改動排序、篩選或欄位順序後要把 sortedCache 設為 null
         function getSortedBaseRows() {
-            const base = applyColFilters(currentData);
-            return sortKeys.length === 0 ? base : sortRows(base);
+            if (!sortedCache) {
+                const base = applyColFilters(currentData);
+                sortedCache = sortKeys.length === 0 ? base : sortRows(base);
+            }
+            return sortedCache;
         }
 
         function applySortAndRender() {
+            sortedCache = null;
             // 更新表頭視覺狀態
             const ths = tableHeader.querySelectorAll('th');
             for (let i = 1; i < ths.length; i++) {
@@ -2259,6 +2296,7 @@
             headers = newHeaders;
             currentData = newData;
             hiddenColumns = newHidden;
+            sortedCache = null;
             updateColVisStyles();
 
             // 表身必須重新套用篩選、排序與搜尋，不能直接畫 currentData
