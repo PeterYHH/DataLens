@@ -1373,7 +1373,8 @@
                 });
                 headers = Array.from(headerSet);
                 currentData = dataArray.map(item => {
-                    if (typeof item !== 'object' || item === null) return [item];
+                    // 單一值（非物件）放到 Value 欄，不能直接塞第一欄
+                    if (typeof item !== 'object' || item === null) return headers.map(key => key === 'Value' ? (item ?? '') : '');
                     return headers.map(key => {
                         let val = item[key];
                         if (val === null || val === undefined) return '';
