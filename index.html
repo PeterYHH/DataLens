@@ -1196,6 +1196,11 @@
 
         // --- Processing Logic ---
 
+        // 讀檔失敗時，若畫面上沒有表格就把「準備就緒」放回來
+        function restoreEmptyState() {
+            emptyState.style.display = dataTable.classList.contains('hidden') ? 'flex' : 'none';
+        }
+
         function handleFile(file) {
             loader.style.display = 'block';
             emptyState.style.display = 'none';
@@ -1204,30 +1209,37 @@
                 detectAndProcess(e.target.result, true);
                 loader.style.display = 'none';
                 fileInput.value = ''; 
+                restoreEmptyState();
             };
-            reader.onerror = () => { alert('讀取失敗'); loader.style.display = 'none'; };
+            reader.onerror = () => { alert('讀取失敗'); loader.style.display = 'none'; restoreEmptyState(); };
             reader.readAsText(file, encodingSelect.value);
         }
 
         function detectAndProcess(text, shouldSave = false) {
-            const trimmed = text.trim();
-            if (shouldSave) {
-                try { sessionStorage.setItem(STORAGE_KEY, trimmed); } 
+            const ok = parseAndShow(text);
+            // 解析成功才暫存，避免壞掉的內容蓋掉上一份
+            if (ok && shouldSave) {
+                try { sessionStorage.setItem(STORAGE_KEY, text); } 
                 catch (e) { showToast('檔案過大，無法暫存'); }
             }
-            
+            return ok;
+        }
+
+        function parseAndShow(text) {
+            const trimmed = text.trim();
             if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
                 try {
                     const json = JSON.parse(trimmed);
                     analyzeAndProcessJSON(json);
                     updateFormatTag('JSON');
-                    return;
+                    return true;
                 } catch (e) { console.log('JSON Parse failed, trying CSV'); }
             }
 
-            processCSV(text);
+            if (!processCSV(text)) return false;
             updateFormatTag('CSV');
             tableSelectorContainer.classList.add('hidden');
+            return true;
         }
 
         function updateFormatTag(type) {
@@ -1374,13 +1386,14 @@
             return { rows, unclosedQuote };
         }
 
+        // 成功回傳 true；失敗時不動到目前的資料
         function processCSV(text) {
-            resetTableState();
 
             try {
                 const delimiter = getDelimiter();
                 const { rows: arr, unclosedQuote } = parseCSV(text, delimiter);
-                if (arr.length === 0) { alert('無效內容'); return; }
+                if (arr.length === 0 || text.trim() === '') { alert('無效內容'); return false; }
+                resetTableState();
                 if (unclosedQuote) showToast('有引號沒有成對，已當作一般文字處理');
 
                 // 欄數以最寬的一列為準，超出首列的資料才不會消失（行尾多餘的空欄不算）
@@ -1405,7 +1418,8 @@
                 });
                 renderTable(headers, currentData);
                 updateUIState(currentData.length);
-            } catch (err) { alert('CSV 解析錯誤'); }
+                return true;
+            } catch (err) { console.error(err); alert('CSV 解析錯誤'); return false; }
         }
 
         function updateUIState(count) {
