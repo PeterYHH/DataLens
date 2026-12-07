@@ -1383,11 +1383,20 @@
                 if (arr.length === 0) { alert('無效內容'); return; }
                 if (unclosedQuote) showToast('有引號沒有成對，已當作一般文字處理');
 
+                // 欄數以最寬的一列為準，超出首列的資料才不會消失（行尾多餘的空欄不算）
+                let width = arr[0].length;
+                arr.forEach(r => {
+                    let n = r.length;
+                    while (n > width && r[n - 1] === '') n--;
+                    if (n > width) width = n;
+                });
+                arr.forEach(r => { if (r.length > width) r.length = width; });
+
                 if (headerCheck.checked) {
-                    headers = arr[0];
+                    headers = Array.from({length: width}, (_, i) => arr[0][i] ?? `Col ${i+1}`);
                     currentData = arr.slice(1);
                 } else {
-                    headers = Array.from({length: arr[0].length}, (_, i) => `Col ${i+1}`);
+                    headers = Array.from({length: width}, (_, i) => `Col ${i+1}`);
                     currentData = arr;
                 }
                 renderTable(headers, currentData);
