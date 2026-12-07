@@ -1116,9 +1116,21 @@
                     downloadBlob(csv, `${baseName}.csv`, 'text/csv;charset=utf-8;');
                     showToast('已匯出 CSV');
                 } else if (type === 'json') {
+                    // 同名欄位加編號（x、x_2），否則後面的會蓋掉前面的
+                    const taken = new Set(exportHeaders.map(String));
+                    const seen = new Set();
+                    const keys = exportHeaders.map(h => {
+                        let key = String(h);
+                        if (seen.has(key)) {
+                            for (let n = 2; taken.has(key); n++) key = `${h}_${n}`;
+                            taken.add(key);
+                        }
+                        seen.add(key);
+                        return key;
+                    });
                     const jsonOutput = exportRows.map(row => {
-                        const obj = {};
-                        exportHeaders.forEach((h, i) => obj[h] = row[i]);
+                        const obj = Object.create(null); // 讓 __proto__ 這類欄名也能正常寫入
+                        keys.forEach((h, i) => obj[h] = row[i]);
                         return obj;
                     });
                     downloadBlob(JSON.stringify(jsonOutput, null, 2), `${baseName}.json`, 'application/json');
