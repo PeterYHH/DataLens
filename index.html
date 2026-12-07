@@ -725,7 +725,7 @@
         let sortKeys = []; // 多欄排序：[{col, asc}, ...]，順序即為排序優先級
         let colWidths = new Map(); // 欄寬持久化：colIndex -> width(px)
         let toastTimeout;
-        let detectedArrays = {}; 
+        let detectedArrays = new Map(); // 資料表名稱 → 陣列
         const STORAGE_KEY = 'datalens_raw_data';
         const META_KEY = 'datalens_meta'; // 解析設定，重新整理時要用同一套設定還原
         let sessionMeta = {};
@@ -756,9 +756,9 @@
                 pasteInput.value = stored;
                 detectAndProcess(stored, false);
                 // 標記屬於當時選的那張 JSON 資料表，要先切回去
-                if (sessionMeta.table && detectedArrays[sessionMeta.table]) {
+                if (sessionMeta.table && detectedArrays.has(sessionMeta.table)) {
                     tableSelector.value = sessionMeta.table;
-                    processJsonArray(detectedArrays[sessionMeta.table], sessionMeta.table);
+                    processJsonArray(detectedArrays.get(sessionMeta.table), sessionMeta.table);
                 }
                 if (savedMarks.size > 0) {
                     rowMarks = savedMarks;
@@ -882,8 +882,8 @@
         
         tableSelector.addEventListener('change', (e) => {
             const key = e.target.value;
-            if (detectedArrays[key]) {
-                processJsonArray(detectedArrays[key], key);
+            if (detectedArrays.has(key)) {
+                processJsonArray(detectedArrays.get(key), key);
                 if (sessionStorage.getItem(STORAGE_KEY) !== null) saveSessionMeta({ ...sessionMeta, table: key });
             }
         });
@@ -1168,7 +1168,7 @@
 
         function resetUI() {
             resetTableState();
-            detectedArrays = {};
+            detectedArrays = new Map();
             setLastFile(null);
             pasteInput.value = '';
             fileInput.value = '';
@@ -1305,43 +1305,39 @@
         }
 
         function analyzeAndProcessJSON(json) {
-            detectedArrays = {};
+            detectedArrays = new Map();
             tableSelector.innerHTML = '';
+            // 名稱相同時加上編號，避免後者蓋掉前者（例如 "a.b" 與 a 底下的 b）
+            const addArray = (name, arr) => {
+                let key = name;
+                for (let n = 2; detectedArrays.has(key); n++) key = `${name} (${n})`;
+                detectedArrays.set(key, arr);
+            };
             
             if (Array.isArray(json)) {
-                detectedArrays['Root Data'] = json;
-            } else if (typeof json === 'object' && json !== null) {
-                const rootObject = {};
+                addArray('Root Data', json);
+            } else {
+                // 摘要固定放第一個
+                addArray(Object.keys(json).length > 0 ? '摘要資訊 (Root)' : 'Root Object', [json]);
                 Object.keys(json).forEach(key => {
                     const value = json[key];
-                    rootObject[key] = value;
-                    if (Array.isArray(value) && value.length > 0) {
-                        detectedArrays[key] = value;
+                    if (Array.isArray(value)) {
+                        if (value.length > 0) addArray(key, value);
                     } else if (typeof value === 'object' && value !== null) {
-                         Object.keys(value).forEach(subKey => {
-                            if (Array.isArray(value[subKey]) && value[subKey].length > 0) {
-                                detectedArrays[`${key}.${subKey}`] = value[subKey];
-                            }
-                         });
+                        Object.keys(value).forEach(subKey => {
+                            if (Array.isArray(value[subKey]) && value[subKey].length > 0) addArray(`${key}.${subKey}`, value[subKey]);
+                        });
                     }
                 });
-                if (Object.keys(rootObject).length > 0) detectedArrays['摘要資訊 (Root)'] = [rootObject];
-                if (Object.keys(detectedArrays).length === 0) detectedArrays['Root Object'] = [json];
-            } else {
-                alert('無效的 JSON');
-                return;
             }
 
-            let keys = Object.keys(detectedArrays);
-            if (keys.includes('摘要資訊 (Root)')) {
-                keys = ['摘要資訊 (Root)', ...keys.filter(k => k !== '摘要資訊 (Root)')];
-            }
-
+            const keys = [...detectedArrays.keys()];
             let bestKey = keys[0];
             let maxScore = -1;
 
+            // 預設顯示內容最多（筆數 × 欄數）的資料表
             keys.forEach(key => {
-                const arr = detectedArrays[key];
+                const arr = detectedArrays.get(key);
                 let colCount = 1;
                 if (arr.length > 0 && typeof arr[0] === 'object' && arr[0] !== null) colCount = Object.keys(arr[0]).length;
                 const score = arr.length * colCount;
@@ -1359,7 +1355,7 @@
                 tableSelectorContainer.classList.add('hidden');
             }
 
-            processJsonArray(detectedArrays[bestKey], bestKey);
+            processJsonArray(detectedArrays.get(bestKey), bestKey);
         }
 
         function processJsonArray(dataArray, arrayName) {
@@ -1376,7 +1372,7 @@
                     // 單一值（非物件）放到 Value 欄，不能直接塞第一欄
                     if (typeof item !== 'object' || item === null) return headers.map(key => key === 'Value' ? (item ?? '') : '');
                     return headers.map(key => {
-                        let val = item[key];
+                        let val = Object.hasOwn(item, key) ? item[key] : undefined; // 避免讀到 constructor 等內建屬性
                         if (val === null || val === undefined) return '';
                         if (typeof val === 'object') return JSON.stringify(val);
                         return val;
