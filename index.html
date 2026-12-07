@@ -1783,7 +1783,8 @@
                         i++;
                         while (i < n && query[i] !== '"') { tok += query[i++]; }
                         if (i < n) i++; // skip closing quote
-                    } else if (query[i] === '/') {
+                    } else if (query[i] === '/' && /^-?(?:[^:]*:)?$/.test(tok) && /^\/(?!\/)(?:\\.|[^/\\])+\//.test(query.slice(i))) {
+                        // 只有在開頭或「欄位:」之後、且有成對結尾的 / 才是 regex；km/h、N/A、網址都是一般文字
                         // regex literal: /pattern/flags
                         tok += query[i++];
                         while (i < n && query[i] !== '/') {
@@ -1898,14 +1899,9 @@
             return n === null ? null : [n, target.num];
         }
 
-        // 在 `col:value` 中找冒號位置，但忽略 regex literal 內部的冒號
+        // 在 `col:value` 中找冒號位置；整段就是 regex 時沒有欄位前綴
         function findColonOutsideRegex(s) {
-            let inRe = false;
-            for (let i = 0; i < s.length; i++) {
-                if (s[i] === '/') inRe = !inRe;
-                if (s[i] === ':' && !inRe) return i;
-            }
-            return -1;
+            return s.startsWith('/') ? -1 : s.indexOf(':');
         }
 
         function findColumnIndex(name) {
