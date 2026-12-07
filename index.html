@@ -1107,7 +1107,7 @@
                     let csv = "\uFEFF"; // BOM
                     const escape = (val) => {
                         const s = String(val ?? '');
-                        return (s.includes(',') || s.includes('"') || s.includes('\n')) ? `"${s.replace(/"/g, '""')}"` : s;
+                        return /[,"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
                     };
                     csv += exportHeaders.map(escape).join(',') + "\n";
                     exportRows.forEach(row => {
