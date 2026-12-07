@@ -593,6 +593,7 @@
                     <div class="flex items-baseline gap-2"><code class="kbd">/^A.*/</code><span class="text-gray-600">正規表達式</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">-bob</code><span class="text-gray-600">排除符合的列</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">"new york"</code><span class="text-gray-600">引號保留空白（含字面 OR）</span></div>
+                    <div class="flex items-baseline gap-2"><code class="kbd">"-5"</code><span class="text-gray-600">引號內一律當文字，可搜尋負數或符號</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">age&gt;=25 city:tokyo</code><span class="text-gray-600">空格 = AND（兩條件都要符合）</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">tokyo OR seoul</code><span class="text-gray-600">大寫 OR = 任一符合即可（小寫 or 視為文字）</span></div>
                 </div>
@@ -1777,12 +1778,15 @@
                 if (i >= n) break;
                 let tok = '';
                 let quoted = false;
+                let quoteStart = -1, quoteEnd = -1;
                 while (i < n && !/\s/.test(query[i])) {
                     if (query[i] === '"') {
                         quoted = true;
+                        if (quoteStart < 0) quoteStart = tok.length;
                         i++;
                         while (i < n && query[i] !== '"') { tok += query[i++]; }
                         if (i < n) i++; // skip closing quote
+                        quoteEnd = tok.length;
                     } else if (query[i] === '/' && /^-?(?:[^:]*:)?$/.test(tok) && /^\/(?!\/)(?:\\.|[^/\\])+\//.test(query.slice(i))) {
                         // 只有在開頭或「欄位:」之後、且有成對結尾的 / 才是 regex；km/h、N/A、網址都是一般文字
                         // regex literal: /pattern/flags
@@ -1797,7 +1801,7 @@
                         tok += query[i++];
                     }
                 }
-                if (tok) tokens.push({ text: tok, quoted });
+                if (tok) tokens.push({ text: tok, quoted, literalFrom: quoteEnd === tok.length ? quoteStart : -1 });
             }
             return tokens;
         }
@@ -1817,14 +1821,17 @@
                     }
                     // 空 group（OR 在開頭或連續）→ 跳過
                 } else {
-                    current.push(parseOneToken(t.text));
+                    current.push(parseOneToken(t.text, t.literalFrom));
                 }
             }
             if (current.length > 0) groups.push(current);
             return groups;
         }
 
-        function parseOneToken(raw) {
+        // literalFrom：從這個位置到結尾都在引號內，視為純文字（"-5"、name:">5"）；-1 表示沒有
+        function parseOneToken(raw, literalFrom = -1) {
+            if (literalFrom === 0) return { type: 'contains', col: -1, value: raw.toLowerCase(), negate: false };
+            if (literalFrom === 1 && raw[0] === '-') return { type: 'contains', col: -1, value: raw.slice(1).toLowerCase(), negate: true };
             let negate = false;
             let s = raw;
             if (s.startsWith('-') && s.length > 1) { negate = true; s = s.slice(1); }
@@ -1839,6 +1846,10 @@
                     colIdx = matchedIdx;
                     s = s.slice(colonIdx + 1);
                 }
+            }
+
+            if (colIdx >= 0 && literalFrom > 0 && raw.length - s.length === literalFrom) {
+                return { type: 'contains', col: colIdx, value: s.toLowerCase(), negate };
             }
 
             // 比較運算（必須在指定欄）
@@ -1861,7 +1872,8 @@
             const reMatch = s.match(/^\/(.+)\/([a-z]*)$/i);
             if (reMatch) {
                 // 預設不分大小寫
-                const flags = reMatch[2].includes('i') ? reMatch[2] : reMatch[2] + 'i';
+                // g、y 會讓 test() 記住上次位置而漏掉結果，搜尋用不到，直接移除
+                const flags = reMatch[2].toLowerCase().replace(/[giy]/g, '') + 'i';
                 const re = new RegExp(reMatch[1], flags); // 若無效會 throw
                 return { type: 'regex', col: colIdx, value: re, negate };
             }
