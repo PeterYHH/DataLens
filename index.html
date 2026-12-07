@@ -1216,7 +1216,7 @@
         }
 
         function detectAndProcess(text, shouldSave = false) {
-            const ok = parseAndShow(text);
+            const ok = parseAndShow(text, shouldSave);
             // 解析成功才暫存，避免壞掉的內容蓋掉上一份
             if (ok && shouldSave) {
                 try { sessionStorage.setItem(STORAGE_KEY, text); } 
@@ -1225,15 +1225,18 @@
             return ok;
         }
 
-        function parseAndShow(text) {
+        function parseAndShow(text, askOnBadJson) {
             const trimmed = text.trim();
             if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
-                try {
-                    const json = JSON.parse(trimmed);
+                let json, parseError = null;
+                try { json = JSON.parse(trimmed); } catch (e) { parseError = e; }
+                if (!parseError) {
                     analyzeAndProcessJSON(json);
                     updateFormatTag('JSON');
                     return true;
-                } catch (e) { console.log('JSON Parse failed, trying CSV'); }
+                }
+                // 還原暫存時不再詢問：當初能存下來，代表已選過用 CSV 開啟
+                if (askOnBadJson && !confirm(`內容看起來像 JSON，但格式有誤：\n${parseError.message}\n\n要改用 CSV 開啟嗎？`)) return false;
             }
 
             if (!processCSV(text)) return false;
