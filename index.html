@@ -1106,7 +1106,9 @@
                 } else if (type === 'csv') {
                     let csv = "\uFEFF"; // BOM
                     const escape = (val) => {
-                        const s = String(val ?? '');
+                        let s = String(val ?? '');
+                        // = + - @ 開頭的內容會被 Excel 當公式，前面加 ' 變成純文字；正負數與單獨的符號不受影響
+                        if (/^[=+\-@\t\r]/.test(s) && s.length > 1 && toNumber(s) === null) s = "'" + s;
                         return /[,"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
                     };
                     csv += exportHeaders.map(escape).join(',') + "\n";
