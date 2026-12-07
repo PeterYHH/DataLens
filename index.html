@@ -2039,6 +2039,7 @@
             headers = newHeaders;
             currentData = newData;
             hiddenColumns = newHidden;
+            updateColVisStyles();
 
             renderTable(headers, currentData);
             if (searchInput.value) filterTable(searchInput.value);
