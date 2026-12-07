@@ -1390,7 +1390,6 @@
                     while (n > width && r[n - 1] === '') n--;
                     if (n > width) width = n;
                 });
-                arr.forEach(r => { if (r.length > width) r.length = width; });
 
                 if (headerCheck.checked) {
                     headers = Array.from({length: width}, (_, i) => arr[0][i] ?? `Col ${i+1}`);
@@ -1399,6 +1398,11 @@
                     headers = Array.from({length: width}, (_, i) => `Col ${i+1}`);
                     currentData = arr;
                 }
+                // 每列補齊到同樣格數，否則拖曳重排欄位時會錯位
+                currentData.forEach(r => {
+                    while (r.length < width) r.push('');
+                    r.length = width;
+                });
                 renderTable(headers, currentData);
                 updateUIState(currentData.length);
             } catch (err) { alert('CSV 解析錯誤'); }
