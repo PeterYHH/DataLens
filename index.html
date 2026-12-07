@@ -2207,8 +2207,10 @@
             const fmt = (n) => {
                 if (!Number.isFinite(n)) return '—';
                 if (Number.isInteger(n)) return n.toLocaleString();
-                // 小數最多 4 位，但移除多餘的零
-                return parseFloat(n.toFixed(4)).toLocaleString();
+                // 極小的數改用 4 位有效數字，避免顯示成 0
+                if (Math.abs(n) < 0.001) return n.toLocaleString(undefined, { maximumSignificantDigits: 4 });
+                // 小數最多 4 位（toLocaleString 預設只到 3 位）
+                return n.toLocaleString(undefined, { maximumFractionDigits: 4 });
             };
             const pct = (n, base) => base > 0 ? ` (${(n / base * 100).toFixed(1)}%)` : '';
             const spanText = (days) => {
