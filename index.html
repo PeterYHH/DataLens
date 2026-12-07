@@ -746,13 +746,23 @@
 
             dupHighlightEnabled = sessionStorage.getItem('datalens_dup_highlight') === '1';
             updateDupHighlightBtn();
-            loadRowMarks();
 
             const stored = sessionStorage.getItem(STORAGE_KEY);
             if (stored) {
                 restoreParseSettings();
+                const savedMarks = loadRowMarks(); // 解析資料時會清空標記，所以先讀出來
                 pasteInput.value = stored;
                 detectAndProcess(stored, false);
+                // 標記屬於當時選的那張 JSON 資料表，要先切回去
+                if (sessionMeta.table && detectedArrays[sessionMeta.table]) {
+                    tableSelector.value = sessionMeta.table;
+                    processJsonArray(detectedArrays[sessionMeta.table], sessionMeta.table);
+                }
+                if (savedMarks.size > 0) {
+                    rowMarks = savedMarks;
+                    saveRowMarks();
+                    renderTableBodyOnly(displayedRows, true);
+                }
                 showToast('已還原上次的資料 (Session)');
             }
         });
@@ -870,6 +880,7 @@
             const key = e.target.value;
             if (detectedArrays[key]) {
                 processJsonArray(detectedArrays[key], key);
+                if (sessionStorage.getItem(STORAGE_KEY) !== null) saveSessionMeta({ ...sessionMeta, table: key });
             }
         });
 
@@ -2516,8 +2527,8 @@
         function loadRowMarks() {
             try {
                 const stored = sessionStorage.getItem('datalens_row_marks');
-                if (stored) rowMarks = new Map(JSON.parse(stored));
-            } catch (e) { rowMarks = new Map(); }
+                return new Map(stored ? JSON.parse(stored) : []);
+            } catch (e) { return new Map(); }
         }
 
         function escapeHtml(text) {
