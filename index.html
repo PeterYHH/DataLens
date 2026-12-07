@@ -1053,8 +1053,10 @@
             const exportRows = sourceRows.map(row => visibleIndices.map(i => row[i]));
             
             const now = new Date();
-            // Generate timestamp with seconds: YYYYMMDD_HHMMSS
-            const timestamp = now.toISOString().slice(0,10).replace(/-/g,'') + '_' + 
+            // Generate timestamp with seconds: YYYYMMDD_HHMMSS（日期與時間都用本地時區）
+            const timestamp = now.getFullYear() +
+                              (now.getMonth() + 1).toString().padStart(2,'0') +
+                              now.getDate().toString().padStart(2,'0') + '_' +
                               now.getHours().toString().padStart(2,'0') + 
                               now.getMinutes().toString().padStart(2,'0') + 
                               now.getSeconds().toString().padStart(2,'0');
