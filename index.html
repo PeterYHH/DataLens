@@ -729,6 +729,8 @@
         const STORAGE_KEY = 'datalens_raw_data';
         const META_KEY = 'datalens_meta'; // 解析設定，重新整理時要用同一套設定還原
         let sessionMeta = {};
+        let lastFile = null; // 目前表格來自哪個檔案；改編碼或分隔符號後按「轉換」會重讀它
+        const PASTE_PLACEHOLDER = pasteInput.placeholder;
         let hiddenColumns = new Set(); // Track hidden column indices
         let dragSourceCol = -1; // Track source column index during drag
         let dragEndTime = 0;   // Prevent click-sort from firing after a drag
@@ -870,7 +872,9 @@
 
         convertBtn.addEventListener('click', () => {
             const text = pasteInput.value;
-            if (text.trim()) detectAndProcess(text, true);
+            if (text.trim()) {
+                if (detectAndProcess(text, true)) setLastFile(null);
+            } else if (lastFile) handleFile(lastFile);
             else alert('請先上傳檔案或貼上內容');
         });
 
@@ -1165,6 +1169,7 @@
         function resetUI() {
             resetTableState();
             detectedArrays = {};
+            setLastFile(null);
             pasteInput.value = '';
             fileInput.value = '';
             tableSelector.innerHTML = '';
@@ -1215,12 +1220,20 @@
             emptyState.style.display = dataTable.classList.contains('hidden') ? 'flex' : 'none';
         }
 
+        function setLastFile(file) {
+            lastFile = file;
+            if (file) pasteInput.value = ''; // 清掉舊的貼上內容，避免「轉換」誤載入
+            pasteInput.placeholder = file
+                ? `目前檔案：${file.name}\n改了編碼、分隔符號或首行標題後，按「轉換」即可重新解析`
+                : PASTE_PLACEHOLDER;
+        }
+
         function handleFile(file) {
             loader.style.display = 'block';
             emptyState.style.display = 'none';
             const reader = new FileReader();
             reader.onload = (e) => {
-                detectAndProcess(e.target.result, true);
+                if (detectAndProcess(e.target.result, true)) setLastFile(file);
                 loader.style.display = 'none';
                 fileInput.value = ''; 
                 restoreEmptyState();
