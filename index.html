@@ -1387,12 +1387,19 @@
                 : PASTE_PLACEHOLDER;
         }
 
+        // Excel、圖片、PDF 等不是文字檔：開頭有固定記號，或內容含有文字檔不會出現的空字元
+        function isBinaryContent(text) {
+            return /^(PK\x03\x04|%PDF-)/.test(text) || text.includes('\0');
+        }
+
         function handleFile(file) {
             loader.style.display = 'block';
             emptyState.style.display = 'none';
             const reader = new FileReader();
             reader.onload = (e) => {
-                if (detectAndProcess(e.target.result, true)) setLastFile(file);
+                const text = e.target.result;
+                if (isBinaryContent(text)) alert(`「${file.name}」不是文字檔，無法開啟，目前的資料沒有變動。\n\nExcel 檔請先另存成 CSV 再上傳。`);
+                else if (detectAndProcess(text, true)) setLastFile(file);
                 loader.style.display = 'none';
                 fileInput.value = ''; 
                 restoreEmptyState();
