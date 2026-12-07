@@ -1815,6 +1815,7 @@
                 th.draggable = true;
                 th.addEventListener('dragstart', (e) => {
                     dragSourceCol = index;
+                    hideAllMenus();
                     e.dataTransfer.effectAllowed = 'move';
                     // Use a custom ghost (pill shape) to avoid the browser capturing data rows
                     // in the default ghost image (happens due to sticky table layout)
@@ -2487,6 +2488,7 @@
 
         function reorderColumns(fromIndex, toIndex) {
             if (fromIndex === toIndex) return;
+            hideAllMenus(); // 開著的篩選選單記的是舊欄位位置，留著會篩錯欄
 
             // 重排 headers
             const newHeaders = [...headers];
