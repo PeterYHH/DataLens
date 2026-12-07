@@ -589,7 +589,7 @@
                 <div class="space-y-2 text-xs">
                     <div class="flex items-baseline gap-2"><code class="kbd">peter</code><span class="text-gray-600">全欄位搜尋（不分大小寫）</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">name:bob</code><span class="text-gray-600">只在 name 欄搜尋</span></div>
-                    <div class="flex items-baseline gap-2"><code class="kbd">age&gt;30</code><span class="text-gray-600">數字比較（&gt; &gt;= &lt; &lt;= = !=）</span></div>
+                    <div class="flex items-baseline gap-2"><code class="kbd">age&gt;30</code><span class="text-gray-600">數字或日期比較（&gt; &gt;= &lt; &lt;= = !=）</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">/^A.*/</code><span class="text-gray-600">正規表達式</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">-bob</code><span class="text-gray-600">排除符合的列</span></div>
                     <div class="flex items-baseline gap-2"><code class="kbd">"new york"</code><span class="text-gray-600">引號保留空白（含字面 OR）</span></div>
@@ -1843,20 +1843,16 @@
             // 比較運算（必須在指定欄）
             const cmpMatch = s.match(/^(>=|<=|!=|=|>|<)\s*(.+)$/);
             if (cmpMatch && colIdx >= 0) {
-                const num = parseFloat(cmpMatch[2]);
-                if (!isNaN(num) && isFinite(num)) {
-                    return { type: 'compare', col: colIdx, op: cmpMatch[1], value: num, negate };
-                }
+                const target = parseCompareTarget(cmpMatch[2]);
+                if (target) return { type: 'compare', col: colIdx, op: cmpMatch[1], target, negate };
             }
             // 或者整個 token 是 col>30 形式（無 colon 但有比較）
             if (colIdx === -1) {
                 const m2 = raw.replace(/^-/, '').match(/^([^<>=!:\s]+)(>=|<=|!=|=|>|<)\s*(.+)$/);
                 if (m2) {
                     const idx = findColumnIndex(m2[1]);
-                    const num = parseFloat(m2[3]);
-                    if (idx >= 0 && !isNaN(num) && isFinite(num)) {
-                        return { type: 'compare', col: idx, op: m2[2], value: num, negate };
-                    }
+                    const target = parseCompareTarget(m2[3]);
+                    if (idx >= 0 && target) return { type: 'compare', col: idx, op: m2[2], target, negate };
                 }
             }
 
@@ -1871,6 +1867,35 @@
 
             // 一般 contains
             return { type: 'contains', col: colIdx, value: s.toLowerCase(), negate };
+        }
+
+        // 比較用的數字：除了純數字，也接受後面帶單位（60%、85分），但不接受 007-A 這種編號
+        function toCompareNumber(v) {
+            const s = String(v ?? '').trim().replace(/^([+-]?)\./, '$10.');
+            const n = toNumber(s);
+            if (n !== null) return n;
+            const m = s.match(/^([+-]?[\d,]+(?:\.\d+)?)\s*[%％°\p{L}]+$/u);
+            return m ? toNumber(m[1]) : null;
+        }
+
+        function parseCompareTarget(text) {
+            const date = parseDate(text);
+            if (date) return { date };
+            const num = toCompareNumber(text);
+            return num === null ? null : { num };
+        }
+
+        // 回傳 [儲存格值, 條件值]；型別對不上時回傳 null（視為不符合）
+        function getComparePair(cell, target) {
+            const date = parseDate(cell);
+            if (target.date) {
+                if (!date) return null;
+                // 條件只寫日期時，忽略儲存格的時間
+                return target.date.hasTime ? [date.ts, target.date.ts] : [Math.floor(date.wall / DAY_MS), target.date.wall / DAY_MS];
+            }
+            if (date) return [new Date(date.wall).getUTCFullYear(), target.num]; // date>2025 → 比年份
+            const n = toCompareNumber(cell);
+            return n === null ? null : [n, target.num];
         }
 
         // 在 `col:value` 中找冒號位置，但忽略 regex literal 內部的冒號
@@ -1912,17 +1937,16 @@
                 return row.some(c => token.value.test(String(c ?? '')));
             }
             if (token.type === 'compare') {
-                const raw = row[token.col];
-                if (raw === null || raw === undefined || String(raw).trim() === '') return false;
-                const n = parseFloat(raw);
-                if (isNaN(n) || !isFinite(n)) return false;
+                const pair = getComparePair(row[token.col], token.target);
+                if (!pair) return false;
+                const [n, target] = pair;
                 switch (token.op) {
-                    case '>':  return n > token.value;
-                    case '>=': return n >= token.value;
-                    case '<':  return n < token.value;
-                    case '<=': return n <= token.value;
-                    case '=':  return n === token.value;
-                    case '!=': return n !== token.value;
+                    case '>':  return n > target;
+                    case '>=': return n >= target;
+                    case '<':  return n < target;
+                    case '<=': return n <= target;
+                    case '=':  return n === target;
+                    case '!=': return n !== target;
                 }
             }
             return false;
