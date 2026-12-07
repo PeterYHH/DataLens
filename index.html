@@ -2060,8 +2060,8 @@
 
         // 欄位篩選 + 排序後的資料，搜尋以此為基礎，才不會一搜尋就掉排序
         function getSortedBaseRows() {
-            const base = [...applyColFilters(currentData)];
-            return sortKeys.length === 0 ? base : base.sort((a, b) => compareByKeys(a, b, sortKeys));
+            const base = applyColFilters(currentData);
+            return sortKeys.length === 0 ? base : sortRows(base);
         }
 
         function applySortAndRender() {
@@ -2127,34 +2127,57 @@
             return d ? d.ts : null;
         }
 
-        // 單一值比較：數字 → 日期 → 自然排序字串（"item2" 會排在 "item10" 前面）
-        function compareValues(valA, valB) {
-            const numA = toNumber(valA), numB = toNumber(valB);
-            if (numA !== null && numB !== null) return numA - numB;
+        const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true }); // "item2" 排在 "item10" 前面
 
-            const dateA = toDateTs(valA), dateB = toDateTs(valB);
-            if (dateA !== null && dateB !== null) return dateA - dateB;
-
-            return String(valA).localeCompare(String(valB), undefined, { numeric: true });
+        // 先決定整欄用什麼方式比：八成以上是數字／日期才照數字／日期排，其餘照文字自然排序。
+        // 逐對判斷的話，混合資料會出現 A<B、B<C、C<A 的矛盾
+        function getSortParser(col) {
+            let total = 0, nums = 0, dates = 0;
+            currentData.forEach(row => {
+                const s = String(row[col] ?? '').trim();
+                if (!s) return;
+                total++;
+                if (toNumber(s) !== null) nums++;
+                else if (toDateTs(s) !== null) dates++;
+            });
+            if (nums > 0 && nums / total >= 0.8) return toNumber;
+            if (dates > 0 && dates / total >= 0.8) return toDateTs;
+            return () => null;
         }
 
-        function compareByKeys(a, b, keys) {
-            for (const { col, asc } of keys) {
-                const valA = a[col] ?? '';
-                const valB = b[col] ?? '';
-
-                // 空值一律排在最後，不隨升冪／降冪翻轉
-                const emptyA = String(valA).trim() === '';
-                const emptyB = String(valB).trim() === '';
-                if (emptyA || emptyB) {
-                    if (emptyA && emptyB) continue;
-                    return emptyA ? 1 : -1;
-                }
-
-                const cmp = compareValues(valA, valB);
-                if (cmp !== 0) return asc ? cmp : -cmp;
+        function compareSortKeys(a, b, asc) {
+            // 空值一律排在最後，不隨升冪／降冪翻轉
+            if (a.text === '' || b.text === '') return (a.text === '') - (b.text === '');
+            let cmp;
+            if (a.value !== null && b.value !== null) {
+                cmp = a.value - b.value;
+                // 超大整數轉成數字會失準，改比文字
+                if (cmp === 0 && Math.abs(a.value) > Number.MAX_SAFE_INTEGER) cmp = TEXT_COLLATOR.compare(a.text, b.text);
+            } else if (a.value !== null || b.value !== null) {
+                cmp = a.value !== null ? -1 : 1; // 數字欄裡的 N/A 等文字排在數字後面
+            } else {
+                cmp = TEXT_COLLATOR.compare(a.text, b.text);
             }
-            return 0;
+            return asc ? cmp : -cmp;
+        }
+
+        function sortRows(rows) {
+            const parsers = sortKeys.map(k => getSortParser(k.col));
+            const items = rows.map(row => ({
+                row,
+                keys: sortKeys.map((k, i) => {
+                    const text = String(row[k.col] ?? '').trim();
+                    return { text, value: parsers[i](text) };
+                })
+            }));
+            items.sort((a, b) => {
+                for (let i = 0; i < sortKeys.length; i++) {
+                    const cmp = compareSortKeys(a.keys[i], b.keys[i], sortKeys[i].asc);
+                    if (cmp !== 0) return cmp;
+                }
+                return 0;
+            });
+            return items.map(item => item.row);
         }
 
         function updateThSortVisual(th, sortKey, keyIdx, totalKeys) {
