@@ -882,7 +882,7 @@
             }
 
             // 資料欄：被截斷或太長 → 開詳細視窗；否則直接複製
-            const text = td.innerText;
+            const text = td.textContent; // innerText 會把換行與連續空白壓掉
             if (!text) return;
             const isTruncated = td.scrollWidth > td.clientWidth + 1;
             const isLongOrMultiline = text.length > 30 || text.includes('\n');
