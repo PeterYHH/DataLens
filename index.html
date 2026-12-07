@@ -1248,7 +1248,8 @@
                         let s = String(val ?? '');
                         // = + - @ 開頭的內容會被 Excel 當公式，前面加 ' 變成純文字；正負數與單獨的符號不受影響
                         if (/^[=+\-@\t\r]/.test(s) && s.length > 1 && toNumber(s) === null) s = "'" + s;
-                        return /[,"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+                        // 只有一欄時，空值要寫成 ""，否則會跟空白行分不清
+                        return /[,"\r\n]/.test(s) || (exportHeaders.length === 1 && s.trim() === '') ? `"${s.replace(/"/g, '""')}"` : s;
                     };
                     csv += exportHeaders.map(escape).join(',') + "\n";
                     exportRows.forEach(row => {
@@ -1593,7 +1594,15 @@
             let inQuote = false, quotedField = false;
             let openPos = -1, beforeQuote = '';
             let unclosedQuote = false;
+            let contentRows = 0; // 最後一列有內容的位置，後面的都是檔尾空白行
             const endField = () => { row.push(field); field = ''; quotedField = false; };
+            const endRow = () => {
+                const isBlank = row.length === 0 && !quotedField && field.trim() === '';
+                endField();
+                rows.push(row);
+                row = [];
+                if (!isBlank) contentRows = rows.length;
+            };
 
             for (let i = 0; i <= text.length; i++) {
                 if (i === text.length) {
@@ -1622,15 +1631,14 @@
                     i += delimiter.length - 1;
                 } else if (cur === '\r' || cur === '\n') {
                     if (cur === '\r' && text[i + 1] === '\n') i++;
-                    endField();
-                    rows.push(row);
-                    row = [];
+                    endRow();
                 } else {
                     field += cur;
                 }
             }
-            // 檔尾換行不算一列，但明確寫出的 "" 是一筆空值
-            if (row.length > 0 || field !== '' || quotedField) { endField(); rows.push(row); }
+            // 檔尾的換行與空白行都不算資料，但明確寫出的 "" 是一筆空值
+            if (row.length > 0 || field !== '' || quotedField) endRow();
+            rows.length = contentRows;
             return { rows, unclosedQuote };
         }
 
