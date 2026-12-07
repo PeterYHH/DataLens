@@ -1434,6 +1434,11 @@
         // --- Rendering ---
 
         function renderTable(headers, rows) {
+            renderTableHeader(headers);
+            renderTableBodyOnly(rows);
+        }
+
+        function renderTableHeader(headers) {
             // Update Menu
             updateColVisMenu();
 
@@ -1547,7 +1552,6 @@
             }
 
             updateColFilterVisuals();
-            renderTableBodyOnly(rows);
         }
 
         // 在 td 被截斷時更新 title，提示可點擊展開；同時套用重複值標記
@@ -2041,8 +2045,9 @@
             hiddenColumns = newHidden;
             updateColVisStyles();
 
-            renderTable(headers, currentData);
-            if (searchInput.value) filterTable(searchInput.value);
+            // 表身必須重新套用篩選、排序與搜尋，不能直接畫 currentData
+            renderTableHeader(headers);
+            filterTable(searchInput.value);
         }
 
         // --- Column Resizing ---
