@@ -133,6 +133,10 @@
             background-color: #eff6ff !important;
         }
 
+        /* 用鍵盤移到圖示時也要看得到 */
+        .col-info-btn:focus-visible, .col-filter-btn:focus-visible { opacity: 1; }
+        #tableBody td:focus-visible { outline: 2px solid #4f46e5; outline-offset: -2px; }
+
         /* 觸控裝置沒有滑鼠移入，圖示要固定顯示 */
         @media (hover: none) {
             .col-info-btn, .col-filter-btn { opacity: 0.7; padding: 6px; }
@@ -322,7 +326,7 @@
             <!-- Input Area -->
             <div id="inputArea" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- File Upload -->
-                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 sm:p-6 flex flex-col justify-center items-center cursor-pointer hover:bg-gray-50 transition-colors group" id="dropZone">
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 sm:p-6 flex flex-col justify-center items-center cursor-pointer hover:bg-gray-50 transition-colors group" id="dropZone" role="button" tabindex="0" aria-label="上傳檔案">
                     <input type="file" id="fileInput" accept=".csv,.txt,.json" class="hidden">
                     <div class="bg-indigo-50 p-3 rounded-full mb-3 group-hover:scale-110 transition-transform duration-200">
                         <i class="fas fa-cloud-upload-alt text-2xl text-indigo-500"></i>
@@ -333,12 +337,12 @@
 
                 <!-- Text Paste & Settings -->
                 <div class="flex flex-col space-y-3">
-                    <textarea id="pasteInput" placeholder="在此貼上 CSV 文字或 JSON 資料..." class="w-full h-24 p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none font-mono custom-scrollbar"></textarea>
+                    <textarea id="pasteInput" aria-label="貼上 CSV 或 JSON" placeholder="在此貼上 CSV 文字或 JSON 資料..." class="w-full h-24 p-3 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none font-mono custom-scrollbar"></textarea>
                     
                     <div class="flex flex-wrap gap-2 items-center">
                         <!-- Encoding (CSV only) -->
                         <div class="relative flex-grow sm:flex-grow-0">
-                            <select id="encodingSelect" class="w-full text-sm border-gray-300 border rounded-md shadow-sm pl-3 pr-8 py-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white appearance-none cursor-pointer">
+                            <select id="encodingSelect" aria-label="檔案編碼" class="w-full text-sm border-gray-300 border rounded-md shadow-sm pl-3 pr-8 py-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white appearance-none cursor-pointer">
                                 <option value="UTF-8">UTF-8 (通用)</option>
                                 <option value="Big5">Big5 (繁中 CSV)</option>
                             </select>
@@ -349,7 +353,7 @@
 
                         <!-- Delimiter (CSV only) -->
                         <div class="relative flex-grow sm:flex-grow-0">
-                            <select id="delimiterSelect" class="w-full text-sm border-gray-300 border rounded-md shadow-sm pl-3 pr-8 py-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white appearance-none cursor-pointer">
+                            <select id="delimiterSelect" aria-label="分隔符號" class="w-full text-sm border-gray-300 border rounded-md shadow-sm pl-3 pr-8 py-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white appearance-none cursor-pointer">
                                 <option value=",">逗號 (,)</option>
                                 <option value="tab">Tab</option>
                                 <option value=" ">空白</option>
@@ -361,7 +365,7 @@
                                 <i class="fas fa-chevron-down text-xs"></i>
                             </div>
                         </div>
-                        <input type="text" id="customDelimiter" placeholder="自訂符號" class="hidden w-24 text-sm border-gray-300 border rounded-md shadow-sm px-2 py-2 focus:ring-indigo-500 focus:border-indigo-500 text-center font-mono">
+                        <input type="text" id="customDelimiter" aria-label="自訂分隔符號" placeholder="自訂符號" class="hidden w-24 text-sm border-gray-300 border rounded-md shadow-sm px-2 py-2 focus:ring-indigo-500 focus:border-indigo-500 text-center font-mono">
 
                         <!-- Header Check (CSV only) -->
                         <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer select-none bg-white border border-gray-300 rounded-md px-3 py-2 shadow-sm hover:bg-gray-50 whitespace-nowrap" id="headerCheckContainer">
@@ -386,7 +390,7 @@
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-search text-gray-400"></i>
                         </div>
-                        <input type="text" id="searchInput" class="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="搜尋… 點 ⓘ 看進階語法">
+                        <input type="text" id="searchInput" aria-label="搜尋資料" class="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="搜尋… 點 ⓘ 看進階語法">
                         <button id="searchHelpBtn" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-indigo-600 focus:outline-none" title="進階搜尋語法說明">
                             <i class="fas fa-circle-info"></i>
                         </button>
@@ -416,7 +420,7 @@
                     <!-- JSON Table Selector (Hidden by default) -->
                     <div id="tableSelectorContainer" class="hidden flex items-center bg-yellow-50 border border-yellow-200 rounded-md px-2 py-1">
                         <span class="text-xs font-semibold text-yellow-700 mr-2 whitespace-nowrap"><i class="fas fa-database mr-1"></i>資料來源:</span>
-                        <select id="tableSelector" class="text-sm bg-transparent border-none text-yellow-800 font-medium focus:ring-0 cursor-pointer py-1 pr-6 truncate max-w-[150px] sm:max-w-[200px]">
+                        <select id="tableSelector" aria-label="資料來源" class="text-sm bg-transparent border-none text-yellow-800 font-medium focus:ring-0 cursor-pointer py-1 pr-6 truncate max-w-[150px] sm:max-w-[200px]">
                             <!-- Options injected here -->
                         </select>
                     </div>
@@ -429,12 +433,12 @@
                             <button id="topPrevPageBtn" class="px-1.5 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-gray-600" title="上一頁">
                                 <i class="fas fa-chevron-left text-xs"></i>
                             </button>
-                            <span class="text-sm text-gray-600 flex items-center gap-1">第 <input id="topPageInput" type="text" inputmode="numeric" value="1" class="w-10 text-center font-semibold text-indigo-600 border border-gray-300 rounded px-1 py-0.5 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-xs" title="輸入頁碼後按 Enter 跳頁">/<span id="topTotalPagesDisplay" class="font-semibold">1</span> 頁</span>
+                            <span class="text-sm text-gray-600 flex items-center gap-1">第 <input id="topPageInput" aria-label="頁碼" type="text" inputmode="numeric" value="1" class="w-10 text-center font-semibold text-indigo-600 border border-gray-300 rounded px-1 py-0.5 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-xs" title="輸入頁碼後按 Enter 跳頁">/<span id="topTotalPagesDisplay" class="font-semibold">1</span> 頁</span>
                             <button id="topNextPageBtn" class="px-1.5 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-gray-600" title="下一頁">
                                 <i class="fas fa-chevron-right text-xs"></i>
                             </button>
                         </div>
-                        <select id="topPageSizeSelect" class="border border-gray-300 rounded px-1.5 py-1 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white cursor-pointer" title="每頁筆數">
+                        <select id="topPageSizeSelect" aria-label="每頁筆數" class="border border-gray-300 rounded px-1.5 py-1 text-xs focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white cursor-pointer" title="每頁筆數">
                             <option value="50">50筆</option>
                             <option value="100" selected>100筆</option>
                             <option value="200">200筆</option>
@@ -519,7 +523,7 @@
             <div id="paginationBar" class="hidden flex-none border-t border-gray-100 px-4 py-2 bg-white flex items-center justify-between text-sm select-none">
                 <div class="flex items-center gap-2 text-gray-500">
                     <span>每頁</span>
-                    <select id="pageSizeSelect" class="border border-gray-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white cursor-pointer">
+                    <select id="pageSizeSelect" aria-label="每頁筆數" class="border border-gray-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white cursor-pointer">
                         <option value="50">50</option>
                         <option value="100" selected>100</option>
                         <option value="200">200</option>
@@ -532,7 +536,7 @@
                     <button id="prevPageBtn" class="px-2 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors" title="上一頁">
                         <i class="fas fa-chevron-left text-xs"></i>
                     </button>
-                    <span class="flex items-center gap-1 text-sm">第 <input id="pageInput" type="text" inputmode="numeric" value="1" class="w-12 text-center font-semibold text-indigo-600 border border-gray-300 rounded px-1 py-0.5 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" title="輸入頁碼後按 Enter 跳頁"> / <span id="totalPagesDisplay" class="font-semibold">1</span> 頁</span>
+                    <span class="flex items-center gap-1 text-sm">第 <input id="pageInput" aria-label="頁碼" type="text" inputmode="numeric" value="1" class="w-12 text-center font-semibold text-indigo-600 border border-gray-300 rounded px-1 py-0.5 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" title="輸入頁碼後按 Enter 跳頁"> / <span id="totalPagesDisplay" class="font-semibold">1</span> 頁</span>
                     <button id="nextPageBtn" class="px-2 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors" title="下一頁">
                         <i class="fas fa-chevron-right text-xs"></i>
                     </button>
@@ -542,20 +546,20 @@
     </main>
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-gray-800/90 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-lg transition-all duration-300 opacity-0 pointer-events-none z-50 text-sm flex items-center">
+    <div id="toast" role="status" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-gray-800/90 backdrop-blur-sm text-white px-4 py-2 rounded-full shadow-lg transition-all duration-300 opacity-0 pointer-events-none z-50 text-sm flex items-center">
         <i class="fas fa-check-circle text-green-400 mr-2"></i>
         <span id="toastMsg">已複製</span>
     </div>
 
     <!-- Cell Detail Modal -->
     <div id="cellDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 flex flex-col" id="cellDetailDialog" style="max-height: 80vh;">
+        <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 flex flex-col" id="cellDetailDialog" role="dialog" aria-modal="true" aria-label="儲存格內容" style="max-height: 80vh;">
             <div class="flex justify-between items-center mb-3 flex-none">
                 <h2 class="text-lg font-bold text-gray-900 flex items-center"><i class="fas fa-align-left text-indigo-600 mr-2"></i><span id="cellDetailTitle">儲存格內容</span></h2>
                 <button id="cellDetailCloseBtn" class="text-gray-400 hover:text-gray-600 text-xl leading-none" title="關閉 (Esc)">&times;</button>
             </div>
             <div class="text-xs text-gray-500 mb-2 flex-none" id="cellDetailMeta">— 字 / — 行</div>
-            <div class="flex-grow overflow-auto custom-scrollbar bg-gray-50 border border-gray-200 rounded-md p-3 font-mono text-sm whitespace-pre-wrap break-words text-gray-800" id="cellDetailContent" style="min-height: 120px;"></div>
+            <div class="flex-grow overflow-auto custom-scrollbar bg-gray-50 border border-gray-200 rounded-md p-3 font-mono text-sm whitespace-pre-wrap break-words text-gray-800" id="cellDetailContent" tabindex="0" style="min-height: 120px;"></div>
             <div class="flex-none flex justify-end gap-2 mt-4">
                 <button id="cellDetailCopyBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"><i class="fas fa-copy mr-1"></i>複製內容</button>
             </div>
@@ -564,19 +568,19 @@
 
     <!-- Column Stats Modal -->
     <div id="colStatsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 flex flex-col" id="colStatsDialog" style="max-height: 80vh;">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 flex flex-col" id="colStatsDialog" role="dialog" aria-modal="true" aria-label="欄位統計" style="max-height: 80vh;">
             <div class="flex justify-between items-center mb-4 flex-none">
                 <h2 class="text-lg font-bold text-gray-900 flex items-center"><i class="fas fa-chart-simple text-indigo-600 mr-2"></i><span>欄位統計</span><span id="colStatsName" class="ml-2 text-sm font-normal text-gray-500 truncate"></span></h2>
                 <button id="colStatsCloseBtn" class="text-gray-400 hover:text-gray-600 text-xl leading-none" title="關閉 (Esc)">&times;</button>
             </div>
             <div id="colStatsTypeTag" class="flex-none mb-3"></div>
-            <div class="flex-grow overflow-auto custom-scrollbar" id="colStatsContent"></div>
+            <div class="flex-grow overflow-auto custom-scrollbar" id="colStatsContent" tabindex="0"></div>
         </div>
     </div>
 
     <!-- Keyboard Shortcuts Modal -->
     <div id="kbdHelpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 overflow-y-auto custom-scrollbar" id="kbdHelpDialog" style="max-height: 80vh;">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 overflow-y-auto custom-scrollbar" id="kbdHelpDialog" role="dialog" aria-modal="true" aria-label="鍵盤快速鍵" style="max-height: 80vh;">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-lg font-bold text-gray-900 flex items-center"><i class="fas fa-keyboard text-indigo-600 mr-2"></i>鍵盤快速鍵</h2>
                 <button id="kbdHelpCloseBtn" class="text-gray-400 hover:text-gray-600 text-xl leading-none" title="關閉 (Esc)">&times;</button>
@@ -590,7 +594,8 @@
                 <div class="flex justify-between items-center"><span class="text-gray-700">多欄排序（加入次要鍵）</span><span><span class="kbd">Shift</span> + <span class="kbd">Click</span></span></div>
                 <div class="flex justify-between items-center"><span class="text-gray-700">複製儲存格內容</span><span class="kbd">Click</span></div>
                 <div class="flex justify-between items-center"><span class="text-gray-700">調整欄位寬度</span><span class="text-xs text-gray-500">拖曳欄位邊緣</span></div>
-                <div class="flex justify-between items-center"><span class="text-gray-700">重新排列欄位</span><span class="text-xs text-gray-500">拖曳欄位標題</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700">重新排列欄位</span><span class="text-xs text-gray-500">拖曳標題，或 <span class="kbd">Alt</span> + <span class="kbd">← →</span></span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700">在儲存格間移動／開啟</span><span><span class="kbd">方向鍵</span> <span class="kbd">Enter</span></span></div>
             </div>
             <div class="border-t pt-3 mt-4" id="searchSyntaxSection">
                 <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3"><i class="fas fa-search mr-1"></i>進階搜尋語法</h3>
@@ -627,7 +632,7 @@
     <div id="colFilterMenu" class="hidden fixed bg-white border border-gray-200 rounded-lg shadow-xl z-[100] w-64">
         <div class="p-2.5 border-b border-gray-100">
             <div class="text-xs font-semibold text-gray-500 mb-2 truncate" id="colFilterTitle">篩選：</div>
-            <input id="colFilterSearch" type="text" placeholder="搜尋值…" class="w-full text-sm border border-gray-300 rounded px-2 py-1.5 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+            <input id="colFilterSearch" aria-label="搜尋篩選值" type="text" placeholder="搜尋值…" class="w-full text-sm border border-gray-300 rounded px-2 py-1.5 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
         </div>
         <div class="px-2 py-1 border-b border-gray-100">
             <label class="flex items-center gap-2 px-1 py-1 hover:bg-gray-50 cursor-pointer rounded select-none">
@@ -949,9 +954,9 @@
             }
         });
 
-        cellDetailCloseBtn.addEventListener('click', () => cellDetailModal.classList.add('hidden'));
+        cellDetailCloseBtn.addEventListener('click', () => closeModal(cellDetailModal));
         cellDetailModal.addEventListener('click', (e) => {
-            if (!cellDetailDialog.contains(e.target)) cellDetailModal.classList.add('hidden');
+            if (!cellDetailDialog.contains(e.target)) closeModal(cellDetailModal);
         });
         cellDetailCopyBtn.addEventListener('click', () => {
             copyToClipboard(cellDetailContent.textContent);
@@ -962,7 +967,7 @@
             cellDetailContent.textContent = text;
             const lines = text.split(/\r?\n/).length;
             cellDetailMeta.textContent = `${text.length.toLocaleString()} 字・${lines.toLocaleString()} 行`;
-            cellDetailModal.classList.remove('hidden');
+            openModal(cellDetailModal);
         }
 
         // Prevent data cells from becoming drop targets during column drag
@@ -981,11 +986,89 @@
             }
         });
 
+        // --- 彈窗焦點管理 ---
+
+        let modalOpener = null; // 開啟彈窗前的焦點，關閉後還回去
+        let menuOpener = null;  // 開啟篩選／標記選單的元素
+
+        function getOpenModal() {
+            return [cellDetailModal, colStatsModal, kbdHelpModal].find(m => !m.classList.contains('hidden'));
+        }
+
+        function openModal(modal) {
+            if (!modal.classList.contains('hidden')) return;
+            modalOpener = document.activeElement;
+            modal.classList.remove('hidden');
+            modal.querySelector('button').focus(); // 第一個按鈕是關閉鈕
+        }
+
+        function closeModal(modal) {
+            if (modal.classList.contains('hidden')) return;
+            modal.classList.add('hidden');
+            modalOpener?.focus({ preventScroll: true });
+        }
+
+        function closeMenu(menu) {
+            menu.classList.add('hidden');
+            menuOpener?.focus({ preventScroll: true });
+        }
+
+        // Tab 只在彈窗內循環，不會跑到背景
+        function trapTab(e, modal) {
+            const items = [...modal.querySelectorAll('button, [tabindex="0"]')];
+            const next = items.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1);
+            e.preventDefault();
+            items[(next + items.length) % items.length].focus();
+        }
+
         // --- 鍵盤快速鍵 ---
+
+        dropZone.addEventListener('keydown', (e) => {
+            if (e.target === dropZone && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fileInput.click(); }
+        });
+
+        // 表頭：Enter／空白鍵 = 點擊，Alt+左右 = 移動欄位
+        tableHeader.addEventListener('keydown', (e) => {
+            const el = e.target;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                el.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: e.shiftKey }));
+            } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && el.classList.contains('sort-label')) {
+                e.preventDefault();
+                const step = e.key === 'ArrowLeft' ? -1 : 1;
+                const from = [...tableHeader.children].indexOf(el.closest('th')) - 1;
+                let to = from + step;
+                while (hiddenColumns.has(to)) to += step;
+                if (to < 0 || to >= headers.length) return;
+                reorderColumns(from, to);
+                tableHeader.children[to + 1].querySelector('.sort-label').focus();
+            }
+        });
+
+        // 表身：方向鍵移動，Enter／空白鍵 = 點擊
+        tableBody.addEventListener('keydown', (e) => {
+            const td = e.target.closest('td');
+            if (!td) return;
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); td.click(); return; }
+            let next = null;
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                const tr = e.key === 'ArrowUp' ? td.parentElement.previousElementSibling : td.parentElement.nextElementSibling;
+                next = tr?.children[td.cellIndex];
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                const step = e.key === 'ArrowLeft' ? 'previousElementSibling' : 'nextElementSibling';
+                next = td[step];
+                while (next && hiddenColumns.has(next.cellIndex - 1)) next = next[step];
+            } else return;
+            e.preventDefault();
+            if (!next) return;
+            td.tabIndex = -1;
+            next.tabIndex = 0;
+            next.focus();
+        });
 
         function toggleKbdHelp(show) {
             if (show === undefined) show = kbdHelpModal.classList.contains('hidden');
-            kbdHelpModal.classList.toggle('hidden', !show);
+            show ? openModal(kbdHelpModal) : closeModal(kbdHelpModal);
         }
 
         kbdHelpBtn.addEventListener('click', () => toggleKbdHelp(true));
@@ -1010,13 +1093,12 @@
             // Esc：依優先序關閉任何開啟的 modal、欄位選單，或清除搜尋
             if (e.key === 'Escape') {
                 // 依序檢查所有 modal
-                const modals = [cellDetailModal, colStatsModal, kbdHelpModal, colFilterMenu, rowMarkMenu];
-                for (const m of modals) {
-                    if (!m.classList.contains('hidden')) {
-                        m.classList.add('hidden');
-                        e.preventDefault();
-                        return;
-                    }
+                const modal = getOpenModal();
+                const menu = [colFilterMenu, rowMarkMenu].find(m => !m.classList.contains('hidden'));
+                if (modal || menu) {
+                    modal ? closeModal(modal) : closeMenu(menu);
+                    e.preventDefault();
+                    return;
                 }
                 if (e.target === searchInput) {
                     searchInput.value = '';
@@ -1030,6 +1112,14 @@
                     e.preventDefault();
                     return;
                 }
+            }
+
+            // 彈窗開著時不讓焦點跑到背景；只保留 ? 關閉說明
+            const openedModal = getOpenModal();
+            if (openedModal) {
+                if (e.key === 'Tab') trapTab(e, openedModal);
+                else if (e.key === '?' && openedModal === kbdHelpModal) { e.preventDefault(); toggleKbdHelp(false); }
+                return;
             }
 
             // 以下快速鍵在輸入框聚焦時不攔截
@@ -1241,8 +1331,8 @@
             [tableHeader, tableBody, colFilterList, colFilterTitle, cellDetailTitle, cellDetailMeta,
              cellDetailContent, colStatsName, colStatsTypeTag, colStatsContent].forEach(el => el.replaceChildren());
             colFilterSearch.value = '';
-            cellDetailModal.classList.add('hidden');
-            colStatsModal.classList.add('hidden');
+            closeModal(cellDetailModal);
+            closeModal(colStatsModal);
             updateExportScopeBtn();
             paginationBar.classList.add('hidden');
             pageNavControls.classList.add('hidden');
@@ -1664,7 +1754,7 @@
                     }
                     if (Date.now() - dragEndTime > 200) sortTable(index, e.shiftKey);
                 };
-                th.innerHTML = `<div class="flex items-center space-x-1"><i class="fas fa-grip-vertical text-gray-200 group-hover:text-gray-400 text-xs mr-0.5 shrink-0"></i><span class="sort-label">${escapeHtml(header)}</span><i class="fas fa-sort sort-icon text-gray-400 group-hover:text-gray-600 ml-1"></i><i class="fas fa-circle-info col-info-btn text-xs" title="欄位統計"></i><i class="fas fa-filter col-filter-btn text-xs" title="篩選此欄"></i></div>`;
+                th.innerHTML = `<div class="flex items-center space-x-1"><i class="fas fa-grip-vertical text-gray-200 group-hover:text-gray-400 text-xs mr-0.5 shrink-0"></i><span class="sort-label" role="button" tabindex="0">${escapeHtml(header)}</span><i class="fas fa-sort sort-icon text-gray-400 group-hover:text-gray-600 ml-1"></i><i class="fas fa-circle-info col-info-btn text-xs" role="button" tabindex="0" aria-label="欄位統計" title="欄位統計"></i><i class="fas fa-filter col-filter-btn text-xs" role="button" tabindex="0" aria-label="篩選此欄" title="篩選此欄"></i></div>`;
 
                 th.draggable = true;
                 th.addEventListener('dragstart', (e) => {
@@ -2075,6 +2165,7 @@
                 tdNo.textContent = rowOffset + rowIndex + 1;
                 tdNo.title = '點擊標記此行顏色';
                 tdNo.dataset.origIdx = origIdx;
+                tdNo.tabIndex = rowIndex === 0 ? 0 : -1; // 整個表格只佔一個 Tab 停留點，裡面用方向鍵移動
                 tr.appendChild(tdNo);
                 for (let i = 0; i < headers.length; i++) {
                     const td = document.createElement('td');
@@ -2082,6 +2173,7 @@
                     let val = row[i];
                     td.textContent = (val === undefined || val === null) ? '' : val;
                     td.title = td.textContent;
+                    td.tabIndex = -1;
                     tr.appendChild(td);
                 }
                 fragment.appendChild(tr);
@@ -2264,6 +2356,7 @@
         function updateThSortVisual(th, sortKey, keyIdx, totalKeys) {
             const icon = th.querySelector('.sort-icon');
             const badge = th.querySelector('.sort-order-badge');
+            th.setAttribute('aria-sort', !sortKey ? 'none' : sortKey.asc ? 'ascending' : 'descending');
             if (!sortKey) {
                 th.classList.remove('is-sorted');
                 if (icon) icon.className = 'fas fa-sort sort-icon text-gray-400 group-hover:text-gray-600 ml-1';
@@ -2387,16 +2480,16 @@
 
         // --- Column Stats ---
 
-        colStatsCloseBtn.addEventListener('click', () => colStatsModal.classList.add('hidden'));
+        colStatsCloseBtn.addEventListener('click', () => closeModal(colStatsModal));
         colStatsModal.addEventListener('click', (e) => {
-            if (!colStatsDialog.contains(e.target)) colStatsModal.classList.add('hidden');
+            if (!colStatsDialog.contains(e.target)) closeModal(colStatsModal);
         });
 
         function openColStats(colIndex) {
             const stats = computeColStats(colIndex);
             colStatsName.textContent = headers[colIndex] || '';
             renderColStats(stats);
-            colStatsModal.classList.remove('hidden');
+            openModal(colStatsModal);
         }
 
         // 唯一值數量 + 出現頻率前 5 名
@@ -2590,6 +2683,7 @@
 
         function openColFilter(colIndex, btnEl) {
             colFilterMenuCol = colIndex;
+            menuOpener = btnEl;
             colFilterTitle.textContent = `篩選：${headers[colIndex] || ''}`;
             colFilterSearch.value = '';
 
@@ -2673,14 +2767,14 @@
             if (selected.size >= colFilterVals.length) colFilters.delete(colFilterMenuCol);
             else colFilters.set(colFilterMenuCol, selected);
 
-            colFilterMenu.classList.add('hidden');
+            closeMenu(colFilterMenu);
             updateColFilterVisuals();
             applySortAndRender();
         });
 
         colFilterReset.addEventListener('click', () => {
             colFilters.delete(colFilterMenuCol);
-            colFilterMenu.classList.add('hidden');
+            closeMenu(colFilterMenu);
             updateColFilterVisuals();
             applySortAndRender();
         });
@@ -2705,6 +2799,8 @@
             rowMarkMenu.style.left = `${Math.max(4, left)}px`;
             rowMarkMenu.style.top = `${Math.max(4, top)}px`;
             rowMarkMenu.classList.remove('hidden');
+            menuOpener = tdEl;
+            rowMarkMenu.querySelector('button').focus({ preventScroll: true });
             e.stopPropagation();
         }
 
@@ -2715,7 +2811,7 @@
             if (color) rowMarks.set(rowMarkPickerOrigIdx, color);
             else rowMarks.delete(rowMarkPickerOrigIdx);
             saveRowMarks();
-            rowMarkMenu.classList.add('hidden');
+            closeMenu(rowMarkMenu);
 
             // 直接更新 DOM，不需完整重繪
             const tdNo = tableBody.querySelector(`td[data-orig-idx="${rowMarkPickerOrigIdx}"]`);
