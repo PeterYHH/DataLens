@@ -320,7 +320,7 @@
         <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100 flex-none space-y-4">
             
             <!-- Input Area -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div id="inputArea" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- File Upload -->
                 <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 sm:p-6 flex flex-col justify-center items-center cursor-pointer hover:bg-gray-50 transition-colors group" id="dropZone">
                     <input type="file" id="fileInput" accept=".csv,.txt,.json" class="hidden">
@@ -449,6 +449,9 @@
 
                     <!-- Action Buttons -->
                     <div class="flex items-center gap-1">
+                        <button id="inputToggleBtn" class="text-gray-500 hover:bg-gray-100 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="收合輸入區">
+                            <i class="fas fa-chevron-up"></i>
+                        </button>
                         <button onclick="document.getElementById('fileInput').click()" class="text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="重選檔案">
                             <i class="fas fa-folder-open sm:hidden"></i><span class="hidden sm:inline">重選</span>
                         </button>
@@ -668,6 +671,8 @@
         const exportMdBtn = document.getElementById('exportMdBtn');
         const exportScopeBtn = document.getElementById('exportScopeBtn');
         const exportScopeLabel = document.getElementById('exportScopeLabel');
+        const inputArea = document.getElementById('inputArea');
+        const inputToggleBtn = document.getElementById('inputToggleBtn');
         const colVisBtn = document.getElementById('colVisBtn');
         const colVisMenu = document.getElementById('colVisMenu');
         const colVisOptions = document.getElementById('colVisOptions');
@@ -1228,6 +1233,7 @@
             dataTable.classList.add('hidden');
             toolbar.classList.add('hidden');
             emptyState.style.display = 'flex';
+            toggleInputArea(true);
             // 舊資料不能只是藏起來，表格、選單與彈窗裡的內容都要清掉
             [tableHeader, tableBody, colFilterList, colFilterTitle, cellDetailTitle, cellDetailMeta,
              cellDetailContent, colStatsName, colStatsTypeTag, colStatsContent].forEach(el => el.replaceChildren());
@@ -1549,7 +1555,19 @@
             } catch (err) { console.error(err); alert('CSV 解析錯誤'); return false; }
         }
 
+        // 收合上方的上傳／貼上區，把空間讓給表格
+        function toggleInputArea(show) {
+            inputArea.classList.toggle('hidden', !show);
+            toolbar.classList.toggle('border-t', show);
+            toolbar.classList.toggle('pt-3', show);
+            inputToggleBtn.title = show ? '收合輸入區' : '展開輸入區';
+            inputToggleBtn.setAttribute('aria-expanded', show);
+            inputToggleBtn.querySelector('i').className = `fas fa-chevron-${show ? 'up' : 'down'}`;
+        }
+        inputToggleBtn.addEventListener('click', () => toggleInputArea(inputArea.classList.contains('hidden')));
+
         function updateUIState(count) {
+            if (window.innerWidth < 768) toggleInputArea(false); // 手機畫面小，載入後自動收合
             emptyState.style.display = 'none';
             dataTable.classList.remove('hidden');
             toolbar.classList.remove('hidden');
