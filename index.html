@@ -735,6 +735,7 @@
         let sortedCache = null; // 篩選＋排序後的結果，搜尋打字時不必重排
         let rowIndexCache = { data: null, map: null }; // 以下兩個快取在 currentData 換掉時自動失效
         let dupMapCache = { data: null, map: null };
+        const EXCEL_MAX_CHARS = 32767; // Excel 單一儲存格的字數上限
         const MAX_ALL_CELLS = 200000; // 「全部」一次顯示超過這個格數會很慢
         let allowHugePage = false; // 使用者已同意一次顯示大量資料
         let searchTimer = null;
@@ -1227,7 +1228,16 @@
 
             try {
                 if (type === 'excel') {
-                    const ws = XLSX.utils.aoa_to_sheet([exportHeaders, ...exportRows.map(row => row.map(v => v instanceof JsonCell ? v.text : v))]);
+                    let cutCount = 0;
+                    const toExcelCell = (v) => {
+                        if (v instanceof JsonCell) v = v.text;
+                        if (typeof v !== 'string' || v.length <= EXCEL_MAX_CHARS) return v;
+                        cutCount++;
+                        return v.slice(0, EXCEL_MAX_CHARS).replace(/[\uD800-\uDBFF]$/, ''); // 不把 emoji 切成兩半
+                    };
+                    const sheetRows = [exportHeaders, ...exportRows].map(row => row.map(toExcelCell));
+                    if (cutCount > 0 && !confirm(`有 ${cutCount.toLocaleString()} 格超過 Excel 單格上限 ${EXCEL_MAX_CHARS.toLocaleString()} 字，超出的部分會被截掉。\n（要保留完整內容請改匯出 CSV 或 JSON）\n\n要繼續匯出嗎？`)) return;
+                    const ws = XLSX.utils.aoa_to_sheet(sheetRows);
                     const wb = XLSX.utils.book_new();
                     XLSX.utils.book_append_sheet(wb, ws, "Data");
                     XLSX.writeFile(wb, `${baseName}.xlsx`);
