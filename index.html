@@ -2111,10 +2111,10 @@
         // 比較用的數字：除了純數字，也接受後面帶單位（60%、85分），但不接受 007-A 這種編號
         function toCompareNumber(v) {
             const s = String(v ?? '').trim().replace(/^([+-]?)\./, '$10.');
-            const n = toNumber(s);
+            const n = toExactNumber(s);
             if (n !== null) return n;
             const m = s.match(/^([+-]?[\d,]+(?:\.\d+)?)\s*[%％°\p{L}]+$/u);
-            return m ? toNumber(m[1]) : null;
+            return m ? toExactNumber(m[1]) : null;
         }
 
         function parseCompareTarget(text) {
@@ -2180,8 +2180,8 @@
                     case '>=': return n >= target;
                     case '<':  return n < target;
                     case '<=': return n <= target;
-                    case '=':  return n === target;
-                    case '!=': return n !== target;
+                    case '=':  return n == target; // 用 ==，BigInt 才能跟一般數字比
+                    case '!=': return n != target;
                 }
             }
             return false;
@@ -2321,6 +2321,15 @@
             return Number.isFinite(n) ? n : null;
         }
 
+        // 超過約 16 位的整數改用 BigInt 才不會失準（長編號的搜尋與排序）；其餘同 toNumber
+        // BigInt 與一般數字可以直接用 < > == 互相比較
+        function toExactNumber(v) {
+            const n = toNumber(v);
+            if (n === null || Math.abs(n) <= Number.MAX_SAFE_INTEGER) return n;
+            const digits = String(v).trim().replace(/[,+]/g, '');
+            return /^-?\d+$/.test(digits) ? BigInt(digits) : n;
+        }
+
         // 日期判定：YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD，可帶星期、上午／下午、時間與時區
         // 只認年在前的格式，避免 03/04/2026 這種美式／歐式無法區分的誤判
         const DATE_RE = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:\s*[(（][^)）]{1,4}[)）])?(?:(?:T|\s+)(上午|下午)?\s*(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?\s*(AM|PM)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/i;
@@ -2405,8 +2414,11 @@
             let cmp;
             if (a.value !== null && b.value !== null) {
                 cmp = a.value - b.value;
-                // 超大整數轉成數字會失準，改比文字
-                if (cmp === 0 && Math.abs(a.value) > Number.MAX_SAFE_INTEGER) cmp = compareText(a.text, b.text);
+                // 超大整數轉成一般數字後可能變成相等，再精確比一次
+                if (cmp === 0 && Math.abs(a.value) > Number.MAX_SAFE_INTEGER) {
+                    const x = toExactNumber(a.text), y = toExactNumber(b.text);
+                    cmp = x < y ? -1 : x > y ? 1 : 0;
+                }
             } else if (a.value !== null || b.value !== null) {
                 cmp = a.value !== null ? -1 : 1; // 數字欄裡的 N/A 等文字排在數字後面
             } else {
@@ -2596,7 +2608,9 @@
 
             // 嘗試解析為數字（用嚴格判定，日期字串不會被誤認成數字）
             const numbers = nonEmpty.map(toNumber).filter(n => n !== null);
-            const isNumeric = nonEmpty.length > 0 && (numbers.length / nonEmpty.length) >= 0.8;
+            // 含超長整數的多半是編號，加總平均沒有意義也算不準，改用文字統計
+            const hasLongId = numbers.some(n => Math.abs(n) > Number.MAX_SAFE_INTEGER) && nonEmpty.some(v => typeof toExactNumber(v) === 'bigint');
+            const isNumeric = !hasLongId && nonEmpty.length > 0 && (numbers.length / nonEmpty.length) >= 0.8;
 
             // 日期偵測：數字欄優先判斷，避免「年份」這種純數字欄被當成日期
             const dateEntries = isNumeric ? [] : nonEmpty
