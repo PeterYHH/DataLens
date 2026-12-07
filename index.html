@@ -727,6 +727,8 @@
         let toastTimeout;
         let detectedArrays = {}; 
         const STORAGE_KEY = 'datalens_raw_data';
+        const META_KEY = 'datalens_meta'; // 解析設定，重新整理時要用同一套設定還原
+        let sessionMeta = {};
         let hiddenColumns = new Set(); // Track hidden column indices
         let dragSourceCol = -1; // Track source column index during drag
         let dragEndTime = 0;   // Prevent click-sort from firing after a drag
@@ -748,6 +750,7 @@
 
             const stored = sessionStorage.getItem(STORAGE_KEY);
             if (stored) {
+                restoreParseSettings();
                 pasteInput.value = stored;
                 detectAndProcess(stored, false);
                 showToast('已還原上次的資料 (Session)');
@@ -1219,10 +1222,28 @@
             const ok = parseAndShow(text, shouldSave);
             // 解析成功才暫存，避免壞掉的內容蓋掉上一份
             if (ok && shouldSave) {
-                try { sessionStorage.setItem(STORAGE_KEY, text); } 
+                try {
+                    sessionStorage.setItem(STORAGE_KEY, text);
+                    saveSessionMeta({ delimiter: delimiterSelect.value, custom: customDelimiter.value, header: headerCheck.checked });
+                }
                 catch (e) { showToast('檔案過大，無法暫存'); }
             }
             return ok;
+        }
+
+        function saveSessionMeta(meta) {
+            sessionMeta = meta;
+            sessionStorage.setItem(META_KEY, JSON.stringify(meta));
+        }
+
+        function restoreParseSettings() {
+            try { sessionMeta = JSON.parse(sessionStorage.getItem(META_KEY)) || {}; }
+            catch (e) { sessionMeta = {}; }
+            if (sessionMeta.delimiter === undefined) return;
+            delimiterSelect.value = sessionMeta.delimiter;
+            customDelimiter.value = sessionMeta.custom;
+            customDelimiter.classList.toggle('hidden', sessionMeta.delimiter !== 'custom');
+            headerCheck.checked = sessionMeta.header;
         }
 
         function parseAndShow(text, askOnBadJson) {
