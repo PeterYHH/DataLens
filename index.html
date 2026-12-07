@@ -721,6 +721,9 @@
         let currentPage = 1;
         let pageSize = 100;
         let colFilters = new Map(); // colIndex → Set<string> 已選的值
+        let colFilterVals = [];        // 篩選選單的所有值：[[值, 筆數], ...]
+        let colFilterSel = new Set();  // 選單中目前勾選的值（按「套用」才生效）
+        const COL_FILTER_MAX = 500;    // 選單一次最多畫幾項，避免唯一值太多時卡住
         let colFilterMenuCol = -1; // 目前開啟篩選的欄位
         let headers = [];
         let sortKeys = []; // 多欄排序：[{col, asc}, ...]，順序即為排序優先級
@@ -1170,6 +1173,8 @@
         function resetUI() {
             resetTableState();
             detectedArrays = new Map();
+            colFilterVals = [];
+            colFilterSel = new Set();
             setLastFile(null);
             pasteInput.value = '';
             fileInput.value = '';
@@ -2483,11 +2488,11 @@
                 const v = String(row[colIndex] ?? '');
                 freq.set(v, (freq.get(v) || 0) + 1);
             });
-            const sortedVals = [...freq.entries()].sort((a, b) => b[1] - a[1]);
+            colFilterVals = [...freq.entries()].sort((a, b) => b[1] - a[1]);
 
             // 目前的篩選選取（若無篩選則全選）
-            const currentSel = colFilters.get(colIndex) || new Set(freq.keys());
-            renderColFilterList(sortedVals, currentSel);
+            colFilterSel = new Set(colFilters.get(colIndex) || freq.keys());
+            renderColFilterList();
 
             // 定位（fixed，出現在按鈕下方）
             const rect = btnEl.getBoundingClientRect();
@@ -2497,58 +2502,61 @@
             colFilterSearch.focus();
         }
 
-        function renderColFilterList(vals, selection) {
-            colFilterList.innerHTML = '';
-            vals.forEach(([val, count]) => {
+        // 符合選單搜尋字的值（比對完整內容，不是截斷後的預覽）
+        function getColFilterMatches() {
+            const term = colFilterSearch.value.toLowerCase();
+            return term ? colFilterVals.filter(([val]) => (val || '(空值)').toLowerCase().includes(term)) : colFilterVals;
+        }
+
+        function renderColFilterList() {
+            const matches = getColFilterMatches();
+            const fragment = document.createDocumentFragment();
+            matches.slice(0, COL_FILTER_MAX).forEach(([val, count]) => {
                 const label = document.createElement('label');
                 label.className = 'flex items-center gap-2 px-1 py-1 hover:bg-gray-50 cursor-pointer rounded select-none';
                 const displayVal = val === '' ? '(空值)' : (val.length > 34 ? val.slice(0, 34) + '…' : val);
                 label.innerHTML = `
-                    <input type="checkbox" value="${escapeHtml(val)}" ${selection.has(val) ? 'checked' : ''}
+                    <input type="checkbox" ${colFilterSel.has(val) ? 'checked' : ''}
                         class="h-3.5 w-3.5 text-indigo-600 rounded cursor-pointer flex-none col-filter-item-check">
                     <span class="text-sm text-gray-700 flex-1 truncate" title="${escapeHtml(val)}">${escapeHtml(displayVal)}</span>
                     <span class="text-xs text-gray-400 flex-none">${count}</span>
                 `;
-                colFilterList.appendChild(label);
+                // 直接用原始值，不經過 HTML 屬性（瀏覽器會改掉裡面的換行字元）
+                label.querySelector('input').addEventListener('change', (e) => {
+                    e.target.checked ? colFilterSel.add(val) : colFilterSel.delete(val);
+                    syncSelectAll();
+                });
+                fragment.appendChild(label);
             });
+            if (matches.length > COL_FILTER_MAX) {
+                const more = document.createElement('div');
+                more.className = 'text-xs text-gray-400 px-1 py-2';
+                more.textContent = `還有 ${(matches.length - COL_FILTER_MAX).toLocaleString()} 項，請用搜尋縮小範圍`;
+                fragment.appendChild(more);
+            }
+            colFilterList.replaceChildren(fragment);
             syncSelectAll();
         }
 
         function syncSelectAll() {
-            const checks = [...colFilterList.querySelectorAll('.col-filter-item-check')]
-                .filter(c => c.closest('label').style.display !== 'none');
-            const checkedCount = checks.filter(c => c.checked).length;
-            colFilterSelectAll.checked = checkedCount === checks.length && checks.length > 0;
-            colFilterSelectAll.indeterminate = checkedCount > 0 && checkedCount < checks.length;
+            const matches = getColFilterMatches();
+            const checkedCount = matches.filter(([val]) => colFilterSel.has(val)).length;
+            colFilterSelectAll.checked = checkedCount === matches.length && matches.length > 0;
+            colFilterSelectAll.indeterminate = checkedCount > 0 && checkedCount < matches.length;
         }
 
-        colFilterSearch.addEventListener('input', () => {
-            const term = colFilterSearch.value.toLowerCase();
-            colFilterList.querySelectorAll('label').forEach(label => {
-                const text = label.querySelector('span').textContent.toLowerCase();
-                label.style.display = text.includes(term) ? '' : 'none';
-            });
-            syncSelectAll();
-        });
+        colFilterSearch.addEventListener('input', renderColFilterList);
 
         colFilterSelectAll.addEventListener('change', () => {
-            colFilterList.querySelectorAll('label').forEach(label => {
-                if (label.style.display !== 'none') {
-                    label.querySelector('.col-filter-item-check').checked = colFilterSelectAll.checked;
-                }
-            });
+            getColFilterMatches().forEach(([val]) => colFilterSelectAll.checked ? colFilterSel.add(val) : colFilterSel.delete(val));
+            renderColFilterList();
         });
 
-        colFilterList.addEventListener('change', syncSelectAll);
-
         colFilterApply.addEventListener('click', () => {
-            const allVals = new Set(currentData.map(row => String(row[colFilterMenuCol] ?? '')));
-            const selected = new Set(
-                [...colFilterList.querySelectorAll('.col-filter-item-check')]
-                    .filter(c => c.checked).map(c => c.value)
-            );
+            // 有輸入搜尋字時，只套用搜尋結果中勾選的項目（跟 Excel 一樣）
+            const selected = new Set(getColFilterMatches().map(([val]) => val).filter(val => colFilterSel.has(val)));
             // 若全選 = 清除篩選
-            if (selected.size >= allVals.size) colFilters.delete(colFilterMenuCol);
+            if (selected.size >= colFilterVals.length) colFilters.delete(colFilterMenuCol);
             else colFilters.set(colFilterMenuCol, selected);
 
             colFilterMenu.classList.add('hidden');
