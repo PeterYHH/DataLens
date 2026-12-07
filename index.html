@@ -1782,7 +1782,7 @@
                 while (i < n && !/\s/.test(query[i])) {
                     if (query[i] === '"') {
                         quoted = true;
-                        if (quoteStart < 0) quoteStart = tok.length;
+                        quoteStart = tok.length; // 記最後一段引號，"欄位":"值" 才分得開
                         i++;
                         while (i < n && query[i] !== '"') { tok += query[i++]; }
                         if (i < n) i++; // skip closing quote
