@@ -1015,6 +1015,11 @@
             modalOpener?.focus({ preventScroll: true });
         }
 
+        // 開新選單或彈窗前，先收起其他選單，避免疊在一起
+        function hideAllMenus() {
+            [colFilterMenu, rowMarkMenu, colVisMenu].forEach(m => m.classList.add('hidden'));
+        }
+
         function closeMenu(menu) {
             menu.classList.add('hidden');
             menuOpener?.focus({ preventScroll: true });
@@ -2527,6 +2532,7 @@
         });
 
         function openColStats(colIndex) {
+            hideAllMenus();
             const stats = computeColStats(colIndex);
             colStatsName.textContent = headers[colIndex] || '';
             renderColStats(stats);
@@ -2723,6 +2729,7 @@
         });
 
         function openColFilter(colIndex, btnEl) {
+            hideAllMenus();
             colFilterMenuCol = colIndex;
             menuOpener = btnEl;
             colFilterTitle.textContent = `篩選：${headers[colIndex] || ''}`;
@@ -2823,6 +2830,7 @@
         // --- 行標記 ---
 
         function openRowMarkPicker(e, origIdx) {
+            hideAllMenus();
             rowMarkPickerOrigIdx = origIdx;
             const currentColor = rowMarks.get(origIdx) || '';
             rowMarkMenu.querySelectorAll('[data-color]').forEach(btn => {
