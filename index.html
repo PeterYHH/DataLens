@@ -737,6 +737,7 @@
         let rowIndexCache = { data: null, map: null }; // 以下兩個快取在 currentData 換掉時自動失效
         let dupMapCache = { data: null, map: null };
         const EXCEL_MAX_CHARS = 32767; // Excel 單一儲存格的字數上限
+        const EXCEL_MAX_ROWS = 1048576, EXCEL_MAX_COLS = 16384; // Excel 單一工作表的列數（含標題）與欄數上限
         const MAX_ALL_CELLS = 200000; // 「全部」一次顯示超過這個格數會很慢
         let allowHugePage = false; // 使用者已同意一次顯示大量資料
         let searchTimer = null;
@@ -1234,6 +1235,10 @@
 
             try {
                 if (type === 'excel') {
+                    if (exportRows.length + 1 > EXCEL_MAX_ROWS || exportHeaders.length > EXCEL_MAX_COLS) {
+                        alert(`資料超過 Excel 上限（${(EXCEL_MAX_ROWS - 1).toLocaleString()} 筆、${EXCEL_MAX_COLS.toLocaleString()} 欄），匯出會遺失資料。\n\n請先篩選或隱藏欄位，或改匯出 CSV／JSON。`);
+                        return;
+                    }
                     let cutCount = 0;
                     const toExcelCell = (v) => {
                         if (v instanceof JsonCell) v = v.text;
