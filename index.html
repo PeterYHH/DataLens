@@ -2347,6 +2347,31 @@
         }
 
         const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true }); // "item2" 排在 "item10" 前面
+        const BASE_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }); // 不分大小寫
+
+        // Firefox 會把 "1A" 排到 "10" 後面，所以自己把文字拆成「數字」與「非數字」逐段比
+        function compareTextByChunks(a, b) {
+            const as = a.match(/\d+|\D+/g) || [], bs = b.match(/\d+|\D+/g) || [];
+            let tie = 0; // 只差大小寫時，等全部比完才用來分先後
+            for (let i = 0; i < Math.min(as.length, bs.length); i++) {
+                let x = as[i], y = bs[i];
+                if (x === y) continue;
+                if (/\d/.test(x) && /\d/.test(y)) {
+                    // 去掉開頭的 0 後，位數多的較大；不轉成數字，超長編號才不會失準
+                    x = x.replace(/^0+/, '');
+                    y = y.replace(/^0+/, '');
+                    if (x !== y) return x.length - y.length || (x < y ? -1 : 1);
+                } else {
+                    const cmp = BASE_COLLATOR.compare(x, y);
+                    if (cmp !== 0) return cmp;
+                    tie = tie || TEXT_COLLATOR.compare(x, y);
+                }
+            }
+            return as.length - bs.length || tie;
+        }
+
+        // 先考瀏覽器一題，答對就用內建排序（較快）；Firefox 日後修好會自動換回來
+        const compareText = TEXT_COLLATOR.compare('1A', '10') < 0 ? TEXT_COLLATOR.compare : compareTextByChunks;
 
         // 先決定整欄用什麼方式比：八成以上是數字／日期才照數字／日期排，其餘照文字自然排序。
         // 逐對判斷的話，混合資料會出現 A<B、B<C、C<A 的矛盾
@@ -2371,11 +2396,11 @@
             if (a.value !== null && b.value !== null) {
                 cmp = a.value - b.value;
                 // 超大整數轉成數字會失準，改比文字
-                if (cmp === 0 && Math.abs(a.value) > Number.MAX_SAFE_INTEGER) cmp = TEXT_COLLATOR.compare(a.text, b.text);
+                if (cmp === 0 && Math.abs(a.value) > Number.MAX_SAFE_INTEGER) cmp = compareText(a.text, b.text);
             } else if (a.value !== null || b.value !== null) {
                 cmp = a.value !== null ? -1 : 1; // 數字欄裡的 N/A 等文字排在數字後面
             } else {
-                cmp = TEXT_COLLATOR.compare(a.text, b.text);
+                cmp = compareText(a.text, b.text);
             }
             return asc ? cmp : -cmp;
         }
