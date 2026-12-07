@@ -2053,15 +2053,39 @@
             return Number.isFinite(n) ? n : null;
         }
 
-        // 日期判定：YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD，可帶 T 或空白後接時間
+        // 日期判定：YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD，可帶星期、上午／下午、時間與時區
         // 只認年在前的格式，避免 03/04/2026 這種美式／歐式無法區分的誤判
-        const DATE_RE = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/;
-        function toDateTs(v) {
+        const DATE_RE = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:\s*[(（][^)）]{1,4}[)）])?(?:(?:T|\s+)(上午|下午)?\s*(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?\s*(AM|PM)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/i;
+        const DAY_MS = 86400000;
+
+        // ts：換算時區後的時間點，用於排序；wall：字面上的日期時間，用於比較「哪一天」
+        function parseDate(v) {
             const m = DATE_RE.exec(String(v ?? '').trim());
             if (!m) return null;
-            const month = +m[2], day = +m[3];
-            if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-            return Date.UTC(+m[1], month - 1, day, +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+            const [year, month, day, min, sec] = [+m[1], +m[2], +m[3], +(m[6] || 0), +(m[7] || 0)];
+            let hour = +(m[5] || 0);
+            const half = (m[4] || m[8] || '').toUpperCase();
+            if (half) {
+                if (hour > 12) return null;
+                hour = hour % 12 + (half === '下午' || half === 'PM' ? 12 : 0);
+            }
+            if (hour > 23 || min > 59 || sec > 59) return null;
+            const wall = Date.UTC(year, month - 1, day, hour, min, sec);
+            // 2 月 30 日這種不存在的日期會被自動進位，反查一次就知道
+            const d = new Date(wall);
+            if (d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null;
+
+            let ts = wall;
+            if (m[9] && m[9].toUpperCase() !== 'Z') {
+                const tz = m[9].replace(':', '');
+                ts -= (tz[0] === '-' ? -1 : 1) * (+tz.slice(1, 3) * 60 + +tz.slice(3, 5)) * 60000;
+            }
+            return { ts, wall, hasTime: m[5] !== undefined };
+        }
+
+        function toDateTs(v) {
+            const d = parseDate(v);
+            return d ? d.ts : null;
         }
 
         // 單一值比較：數字 → 日期 → 自然排序字串（"item2" 會排在 "item10" 前面）
@@ -2257,8 +2281,8 @@
 
             // 日期偵測：數字欄優先判斷，避免「年份」這種純數字欄被當成日期
             const dateEntries = isNumeric ? [] : nonEmpty
-                .map(v => ({ ts: toDateTs(v), raw: String(v) }))
-                .filter(e => e.ts !== null);
+                .map(v => ({ ...parseDate(v), raw: String(v) }))
+                .filter(e => e.ts !== undefined);
             const isDate = dateEntries.length > 0 && (dateEntries.length / nonEmpty.length) >= 0.8;
 
             const stats = {
@@ -2289,7 +2313,8 @@
                 stats.nonDateCount = nonEmpty.length - dateEntries.length;
                 stats.earliest = earliest.raw;
                 stats.latest = latest.raw;
-                stats.spanDays = Math.round((latest.ts - earliest.ts) / 86400000);
+                // 以日曆天計算：跨過午夜就算 1 天，同一天內差幾小時都是 0
+                stats.spanDays = Math.max(0, Math.floor(latest.wall / DAY_MS) - Math.floor(earliest.wall / DAY_MS));
                 Object.assign(stats, buildFreq(nonEmpty));
             } else {
                 // 文字統計
