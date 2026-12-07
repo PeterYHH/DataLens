@@ -887,11 +887,15 @@
         });
 
         dropZone.addEventListener('click', () => fileInput.click());
-        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('bg-indigo-50', 'border-indigo-400'); });
-        dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('bg-indigo-50', 'border-indigo-400'); });
-        dropZone.addEventListener('drop', (e) => {
+        // 檔案拖到視窗任何地方都能放；拖曳欄位時不含 Files，不會誤觸
+        const hasFiles = (e) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+        const setDropHighlight = (on) => ['bg-indigo-50', 'border-indigo-400'].forEach(c => dropZone.classList.toggle(c, on));
+        document.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); setDropHighlight(true); } });
+        document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) setDropHighlight(false); });
+        document.addEventListener('drop', (e) => {
+            if (!hasFiles(e)) return;
             e.preventDefault();
-            dropZone.classList.remove('bg-indigo-50', 'border-indigo-400');
+            setDropHighlight(false);
             if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
         });
 
@@ -972,6 +976,7 @@
 
         // Prevent data cells from becoming drop targets during column drag
         tableBody.addEventListener('dragover', (e) => {
+            if (hasFiles(e)) return;
             e.preventDefault();
             e.dataTransfer.dropEffect = 'none';
             tableHeader.querySelectorAll('th').forEach(t => t.style.boxShadow = '');
