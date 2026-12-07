@@ -1874,6 +1874,8 @@
                 // 預設不分大小寫
                 // g、y 會讓 test() 記住上次位置而漏掉結果，搜尋用不到，直接移除
                 const flags = reMatch[2].toLowerCase().replace(/[giy]/g, '') + 'i';
+                // (a+)+ 這類巢狀重複可能讓瀏覽器卡死，直接擋下（會退回一般搜尋）
+                if (/\((?:[^()\\]|\\.)*[+*]\)(?:[+*]|\{\d+,)/.test(reMatch[1])) throw new Error('Regex 可能造成卡頓');
                 const re = new RegExp(reMatch[1], flags); // 若無效會 throw
                 return { type: 'regex', col: colIdx, value: re, negate };
             }
