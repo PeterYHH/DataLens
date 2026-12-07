@@ -1320,6 +1320,8 @@
 
         // 換資料（新檔案、切換 JSON 資料表、清空）時，所有跟著舊表格走的狀態都要歸零
         function resetTableState() {
+            clearTimeout(searchTimer); // 還沒執行的搜尋屬於舊資料
+            searchTimer = null;
             currentData = [];
             headers = [];
             displayedRows = [];
@@ -1954,6 +1956,8 @@
         }
 
         function filterTable(term) {
+            clearTimeout(searchTimer); // 現在就要搜尋了，不必再等延遲的那一次
+            searchTimer = null;
             const baseRows = getSortedBaseRows();
             const hasFilter = colFilters.size > 0;
             if (!term || !term.trim()) {
