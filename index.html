@@ -830,13 +830,19 @@
             }
         });
 
+        // 換頁後捲回頂端，從該頁第一筆開始看
+        function goToPage(page) {
+            currentPage = page;
+            renderTableBodyOnly(displayedRows, true);
+            tableContainer.scrollTop = 0;
+        }
+
         function changePageSize(value) {
             const tooMany = value === 'all' && displayedRows.length * headers.length > MAX_ALL_CELLS;
             if (!tooMany || confirm(`一次顯示 ${displayedRows.length.toLocaleString()} 筆可能會讓瀏覽器變慢或沒有回應，要繼續嗎？`)) {
                 pageSize = value === 'all' ? Infinity : parseInt(value);
                 allowHugePage = tooMany;
-                currentPage = 1;
-                renderTableBodyOnly(displayedRows, true);
+                goToPage(1);
             }
             syncPageSizeSelects();
         }
@@ -850,21 +856,21 @@
         });
 
         prevPageBtn.addEventListener('click', () => {
-            if (currentPage > 1) { currentPage--; renderTableBodyOnly(displayedRows, true); }
+            if (currentPage > 1) goToPage(currentPage - 1);
         });
 
         nextPageBtn.addEventListener('click', () => {
             const totalPages = pageSize === Infinity ? 1 : Math.ceil(displayedRows.length / pageSize);
-            if (currentPage < totalPages) { currentPage++; renderTableBodyOnly(displayedRows, true); }
+            if (currentPage < totalPages) goToPage(currentPage + 1);
         });
 
         topPrevPageBtn.addEventListener('click', () => {
-            if (currentPage > 1) { currentPage--; renderTableBodyOnly(displayedRows, true); }
+            if (currentPage > 1) goToPage(currentPage - 1);
         });
 
         topNextPageBtn.addEventListener('click', () => {
             const totalPages = pageSize === Infinity ? 1 : Math.ceil(displayedRows.length / pageSize);
-            if (currentPage < totalPages) { currentPage++; renderTableBodyOnly(displayedRows, true); }
+            if (currentPage < totalPages) goToPage(currentPage + 1);
         });
 
         function jumpToPage(input) {
@@ -873,8 +879,7 @@
             if (isNaN(page) || page < 1) { input.value = currentPage; return; }
             page = Math.max(1, Math.min(page, totalPages));
             if (page === currentPage) { input.value = page; return; }
-            currentPage = page;
-            renderTableBodyOnly(displayedRows, true);
+            goToPage(page);
         }
 
         [pageInput, topPageInput].forEach(input => {
