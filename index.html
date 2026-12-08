@@ -1071,6 +1071,18 @@
             }
         });
 
+        // 整個表身只留一個 Tab 停留點，跟著最後聚焦的儲存格走（滑鼠點擊也算）
+        let tabStopCell = null;
+        function setTabStop(td) {
+            if (tabStopCell) tabStopCell.tabIndex = -1;
+            tabStopCell = td;
+            if (td) td.tabIndex = 0;
+        }
+        tableBody.addEventListener('focusin', (e) => {
+            const td = e.target.closest('td');
+            if (td) setTabStop(td);
+        });
+
         // 表身：方向鍵移動，Enter／空白鍵 = 點擊
         tableBody.addEventListener('keydown', (e) => {
             const td = e.target.closest('td');
@@ -1086,10 +1098,7 @@
                 while (next && hiddenColumns.has(next.cellIndex - 1)) next = next[step];
             } else return;
             e.preventDefault();
-            if (!next) return;
-            td.tabIndex = -1;
-            next.tabIndex = 0;
-            next.focus();
+            next?.focus();
         });
 
         function toggleKbdHelp(show) {
@@ -1379,6 +1388,7 @@
             toggleInputArea(true);
             // 舊資料不能只是藏起來，表格、選單與彈窗裡的內容都要清掉
             [tableHeader, tableBody, colFilterList, colFilterTitle].forEach(el => el.replaceChildren());
+            setTabStop(null);
             colFilterSearch.value = '';
             updateExportScopeBtn();
             paginationBar.classList.add('hidden');
@@ -1787,6 +1797,8 @@
         function toggleColumn(index, hide) {
             if (hide) hiddenColumns.add(index);
             else hiddenColumns.delete(index);
+            // 停留點所在的欄被隱藏時 Tab 會進不了表格，改放到同列的行號
+            if (tabStopCell && hiddenColumns.has(tabStopCell.cellIndex - 1)) setTabStop(tabStopCell.parentElement.firstElementChild);
             updateColVisStyles();
         }
 
@@ -2279,7 +2291,7 @@
                 tdNo.textContent = rowOffset + rowIndex + 1;
                 tdNo.title = '點擊標記此行顏色';
                 tdNo.dataset.origIdx = origIdx;
-                tdNo.tabIndex = rowIndex === 0 ? 0 : -1; // 整個表格只佔一個 Tab 停留點，裡面用方向鍵移動
+                tdNo.tabIndex = -1;
                 tr.appendChild(tdNo);
                 for (let i = 0; i < headers.length; i++) {
                     const td = document.createElement('td');
@@ -2293,6 +2305,7 @@
                 fragment.appendChild(tr);
             });
             tableBody.appendChild(fragment);
+            setTabStop(tableBody.querySelector('td'));
             updatePaginationBar(total);
             updateExportScopeBtn();
             markTruncatedCells();
