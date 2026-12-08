@@ -1397,13 +1397,14 @@
             showToast(ok ? successMsg : '複製失敗');
         }
 
-        function showToast(message) {
+        function showToast(message, isWarning = false) {
+            toast.querySelector('i').className = isWarning ? 'fas fa-exclamation-triangle text-amber-400 mr-2' : 'fas fa-check-circle text-green-400 mr-2';
             toastMsg.innerText = message;
             toast.classList.remove('opacity-0', 'translate-y-4');
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-4');
-            }, 2000);
+            }, isWarning ? 8000 : 2000); // 警告要留久一點才看得完
         }
 
         // --- Processing Logic ---
@@ -1627,8 +1628,9 @@
             let inQuote = false, quotedField = false;
             let openPos = -1, beforeQuote = '';
             let unclosedQuote = false;
+            let justClosed = false, suspectPos = -1; // 跨行的引號關閉後還接著文字，多半是前面漏了引號
             let contentRows = 0; // 最後一列有內容的位置，後面的都是檔尾空白行
-            const endField = () => { row.push(field); field = ''; quotedField = false; };
+            const endField = () => { row.push(field); field = ''; quotedField = justClosed = false; };
             const endRow = () => {
                 const isBlank = row.length === 0 && !quotedField && field.trim() === '';
                 endField();
@@ -1652,7 +1654,7 @@
                 if (inQuote) {
                     if (cur !== '"') field += cur;
                     else if (text[i + 1] === '"') { field += '"'; i++; }
-                    else inQuote = false;
+                    else { inQuote = false; justClosed = true; }
                     continue;
                 }
                 if (cur === '"' && !quotedField && field.trim() === '') {
@@ -1666,13 +1668,17 @@
                     if (cur === '\r' && text[i + 1] === '\n') i++;
                     endRow();
                 } else {
+                    if (justClosed && cur.trim() !== '') {
+                        justClosed = false;
+                        if (suspectPos < 0 && /[\r\n]/.test(field)) suspectPos = openPos;
+                    }
                     field += cur;
                 }
             }
             // 檔尾的換行與空白行都不算資料，但明確寫出的 "" 是一筆空值
             if (row.length > 0 || field !== '' || quotedField) endRow();
             rows.length = contentRows;
-            return { rows, unclosedQuote };
+            return { rows, unclosedQuote, suspectPos };
         }
 
         // 成功回傳 true；失敗時不動到目前的資料
@@ -1680,10 +1686,13 @@
 
             try {
                 const delimiter = getDelimiter();
-                const { rows: arr, unclosedQuote } = parseCSV(text, delimiter);
+                const { rows: arr, unclosedQuote, suspectPos } = parseCSV(text, delimiter);
                 if (arr.length === 0 || text.trim() === '') { alert('無效內容'); return false; }
                 resetTableState();
-                if (unclosedQuote) showToast('有引號沒有成對，已當作一般文字處理');
+                if (suspectPos >= 0) {
+                    const line = text.slice(0, suspectPos).split(/\r\n?|\n/).length;
+                    showToast(`第 ${line.toLocaleString()} 行的引號可能沒成對，有資料列被併在一起，請檢查原始檔`, true);
+                } else if (unclosedQuote) showToast('有引號沒有成對，已當作一般文字處理');
 
                 // 欄數以最寬的一列為準，超出首列的資料才不會消失（行尾多餘的空欄不算）
                 let width = arr[0].length;
