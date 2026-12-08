@@ -2722,7 +2722,9 @@
                 stats.earliest = earliest.raw;
                 stats.latest = latest.raw;
                 // 以日曆天計算：跨過午夜就算 1 天，同一天內差幾小時都是 0
-                stats.spanDays = Math.max(0, Math.floor(latest.wall / DAY_MS) - Math.floor(earliest.wall / DAY_MS));
+                // 時區不同時，一律換算成最早那筆的時區再比
+                const latestWall = latest.ts + (earliest.wall - earliest.ts);
+                stats.spanDays = Math.floor(latestWall / DAY_MS) - Math.floor(earliest.wall / DAY_MS);
                 Object.assign(stats, buildFreq(nonEmpty));
             } else {
                 // 文字統計
