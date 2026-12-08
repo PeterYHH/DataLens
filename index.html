@@ -834,6 +834,7 @@
                     td.classList.remove('dup-cell');
                     td.title = td.textContent;
                 });
+                markTruncatedCells();
                 showToast('已關閉重複值標記');
             }
         });
@@ -845,8 +846,11 @@
             tableContainer.scrollTop = 0;
         }
 
+        // 沒有欄位的資料（空物件）仍會畫出行號，至少算一欄
+        const isHugePage = (rows) => rows.length * Math.max(1, headers.length) > MAX_ALL_CELLS;
+
         function changePageSize(value) {
-            const tooMany = value === 'all' && displayedRows.length * headers.length > MAX_ALL_CELLS;
+            const tooMany = value === 'all' && isHugePage(displayedRows);
             if (!tooMany || confirm(`一次顯示 ${displayedRows.length.toLocaleString()} 筆可能會讓瀏覽器變慢或沒有回應，要繼續嗎？`)) {
                 pageSize = value === 'all' ? Infinity : parseInt(value);
                 allowHugePage = tooMany;
@@ -1841,6 +1845,7 @@
             // 停留點所在的欄被隱藏時 Tab 會進不了表格，改放到同列的行號
             if (tabStopCell && hiddenColumns.has(tabStopCell.cellIndex - 1)) setTabStop(tabStopCell.parentElement.firstElementChild);
             updateColVisStyles();
+            if (!hide) markTruncatedCells(); // 隱藏時量不到寬度，顯示後要重新檢查
         }
 
         function updateColVisStyles() {
@@ -1977,14 +1982,14 @@
             updateColFilterVisuals();
         }
 
+        const TRUNCATED_NOTE = '\n\n（被截斷，點擊查看完整內容）';
+
         // 在 td 被截斷時更新 title，提示可點擊展開；同時套用重複值標記
         function markTruncatedCells() {
             requestAnimationFrame(() => {
                 tableBody.querySelectorAll('td').forEach(td => {
-                    if (td.scrollWidth > td.clientWidth + 1) {
-                        const txt = td.textContent;
-                        td.title = `${txt}\n\n（被截斷，點擊查看完整內容）`;
-                    }
+                    if (td.scrollWidth > td.clientWidth + 1) td.title = td.textContent + TRUNCATED_NOTE;
+                    else if (td.title.endsWith(TRUNCATED_NOTE)) td.title = td.textContent; // 欄位拉寬後已看得到全部
                 });
                 applyDupHighlightDOM();
             });
@@ -2302,7 +2307,7 @@
         function renderTableBodyOnly(rows, keepPage = false) {
             displayedRows = rows;
             // 還停在「全部」但資料變多了（載入大檔、清除篩選），且使用者沒同意過 → 改回每頁 100 筆
-            if (pageSize === Infinity && !allowHugePage && rows.length * headers.length > MAX_ALL_CELLS) {
+            if (pageSize === Infinity && !allowHugePage && isHugePage(rows)) {
                 pageSize = 100;
                 syncPageSizeSelects();
             }
@@ -2664,6 +2669,7 @@
                 dragEndTime = Date.now(); // 拖窄時放開點會落在 th 上，避免誤觸排序
                 // 恢復 draggable（延遲避免 click 事件誤觸排序）
                 setTimeout(() => { th.draggable = true; }, 0);
+                markTruncatedCells();
             };
 
             document.addEventListener('mousemove', onMove);
@@ -2816,7 +2822,7 @@
                 text: ['文字欄', 'bg-amber-100 text-amber-700']
             };
             const [tagText, tagClass] = TYPE_TAGS[s.type] || TYPE_TAGS.text;
-            colStatsTypeTag.innerHTML = `<span class="inline-block px-2 py-0.5 rounded text-xs font-semibold ${tagClass}">${tagText}</span>`;
+            colStatsTypeTag.innerHTML = `<span class="inline-block px-2 py-0.5 rounded text-xs font-semibold ${tagClass}">${tagText}</span><span class="ml-2 text-xs text-gray-500">以全部資料計算，不受搜尋與篩選影響</span>`;
 
             const rows = [];
             rows.push(`<div class="stat-row"><span class="stat-label">總筆數</span><span class="stat-value">${fmt(s.total)}</span></div>`);
