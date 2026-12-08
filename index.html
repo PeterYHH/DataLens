@@ -1488,14 +1488,25 @@
             headerCheck.checked = sessionMeta.header;
         }
 
-        // JS 的數字超過 16 位左右會失準，把這種大整數改成文字保留原樣（訂單編號、貼文 ID 常見）
+        // 有效數字（去掉小數點、指數與前後的 0），用來判斷轉成 JS 數字後有沒有走樣
+        const significantDigits = (s) => s.replace(/e.*$/i, '').replace(/\D/g, '').replace(/^0+/, '').replace(/0+$/, '');
+
+        function losesPrecision(literal) {
+            const n = Number(literal);
+            if (/^-?\d+$/.test(literal)) return !Number.isSafeInteger(n);
+            // 一般小數不處理；只管超大、超出範圍（1e309）或小到變成 0 的數字
+            if (n !== 0 && Math.abs(n) <= Number.MAX_SAFE_INTEGER) return false;
+            return !Number.isFinite(n) || significantDigits(literal) !== significantDigits(String(n)).replace(/^0$/, '');
+        }
+
+        // JS 的數字超過 16 位左右會失準，把這種數字改成文字保留原樣（訂單編號、貼文 ID 常見）
         function parseJsonKeepBigInt(text) {
             const json = JSON.parse(text); // 先確認格式正確
-            if (!/\d{16}/.test(text)) return json;
+            if (!/\d{16}|\de[+-]?\d/i.test(text)) return json;
             try {
                 // 字串優先比對並原樣放回，只處理字串以外的數字
                 return JSON.parse(text.replace(/"(?:[^"\\]+|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, m =>
-                    /^-?\d{16,}$/.test(m) && !Number.isSafeInteger(Number(m)) ? `"${m}"` : m));
+                    m[0] !== '"' && losesPrecision(m) ? `"${m}"` : m));
             } catch (e) { return json; }
         }
 
@@ -2365,7 +2376,7 @@
         function toExactNumber(v) {
             const n = toNumber(v);
             if (n === null || Math.abs(n) <= Number.MAX_SAFE_INTEGER) return n;
-            const digits = String(v).trim().replace(/[,+]/g, '');
+            const digits = String(v).trim().replace(/[,+]/g, '').replace(/\.0+$/, '');
             return /^-?\d+$/.test(digits) ? BigInt(digits) : n;
         }
 
