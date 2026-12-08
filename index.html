@@ -1350,6 +1350,8 @@
             // 彈窗裡是舊資料的內容，關閉並清掉
             closeModal(cellDetailModal);
             closeModal(colStatsModal);
+            modalOpener = menuOpener = null; // 不再抓著舊表格的儲存格
+            rowMarkPickerOrigIdx = -1;
             [cellDetailTitle, cellDetailMeta, cellDetailContent, colStatsName, colStatsTypeTag, colStatsContent].forEach(el => el.replaceChildren());
             storage.remove('datalens_row_marks');
             searchInput.value = '';
