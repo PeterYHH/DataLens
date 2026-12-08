@@ -818,6 +818,7 @@
 
         colVisBtn.addEventListener('click', () => {
             colVisMenu.classList.toggle('hidden');
+            menuOpener = colVisBtn;
         });
 
         dupHighlightBtn.addEventListener('click', () => {
@@ -1018,7 +1019,10 @@
 
         function openModal(modal) {
             if (!modal.classList.contains('hidden')) return;
-            modalOpener = document.activeElement;
+            // 從選單裡開啟時，選單會收起來，焦點要還給當初開選單的元素
+            const inMenu = [colFilterMenu, rowMarkMenu, colVisMenu].some(m => m.contains(document.activeElement));
+            modalOpener = inMenu ? menuOpener : document.activeElement;
+            hideAllMenus();
             modal.classList.remove('hidden');
             modal.querySelector('button').focus(); // 第一個按鈕是關閉鈕
         }
@@ -1129,7 +1133,7 @@
             if (e.key === 'Escape') {
                 // 依序檢查所有 modal
                 const modal = getOpenModal();
-                const menu = [colFilterMenu, rowMarkMenu].find(m => !m.classList.contains('hidden'));
+                const menu = [colFilterMenu, rowMarkMenu, colVisMenu].find(m => !m.classList.contains('hidden'));
                 if (modal || menu) {
                     modal ? closeModal(modal) : closeMenu(menu);
                     e.preventDefault();
@@ -1139,11 +1143,6 @@
                     searchInput.value = '';
                     filterTable('');
                     searchInput.blur();
-                    e.preventDefault();
-                    return;
-                }
-                if (!colVisMenu.classList.contains('hidden')) {
-                    colVisMenu.classList.add('hidden');
                     e.preventDefault();
                     return;
                 }
