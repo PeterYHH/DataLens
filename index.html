@@ -2000,6 +2000,11 @@
         // 否定： -peter -name:bob → 排除符合
         // 多條件：以空格 AND；引號 "..." 內保留空白
 
+        // 完整的 /pattern/flags 才是 regex；/api/v1/id 這種路徑是一般文字
+        const REGEX_LITERAL = String.raw`\/((?:\\.|[^/\\])+)\/((?!\w*(\w)\w*\3)[gimsuy]*)`;
+        const REGEX_AT_START = new RegExp(`^${REGEX_LITERAL}(?=\\s|$)`, 'i');
+        const REGEX_WHOLE = new RegExp(`^${REGEX_LITERAL}$`, 'i');
+
         function tokenizeSearchQuery(query) {
             // 將 query 切成 raw tokens，記錄該 token 是否來自引號（用以判斷裸 OR）
             const tokens = [];
@@ -2021,16 +2026,11 @@
                         if (i < n) i++; // skip closing quote
                         quoteEnd = tok.length;
                         if (quoteStart === 0 || (quoteStart === 1 && tok[0] === '-')) nameEnd = quoteEnd;
-                    } else if (query[i] === '/' && /^-?(?:[^:]*:)?$/.test(tok) && /^\/(?!\/)(?:\\.|[^/\\])+\//.test(query.slice(i))) {
-                        // 只有在開頭或「欄位:」之後、且有成對結尾的 / 才是 regex；km/h、N/A、網址都是一般文字
-                        // regex literal: /pattern/flags
-                        tok += query[i++];
-                        while (i < n && query[i] !== '/') {
-                            if (query[i] === '\\' && i + 1 < n) tok += query[i++];
-                            tok += query[i++];
-                        }
-                        if (i < n) tok += query[i++]; // closing /
-                        while (i < n && /[a-z]/i.test(query[i])) tok += query[i++];
+                    } else if (query[i] === '/' && /^-?(?:[^:]*:)?$/.test(tok) && REGEX_AT_START.test(query.slice(i))) {
+                        // 只有在開頭或「欄位:」之後才算；km/h、N/A、網址都是一般文字
+                        const literal = query.slice(i).match(REGEX_AT_START)[0];
+                        tok += literal;
+                        i += literal.length;
                     } else {
                         tok += query[i++];
                     }
@@ -2122,7 +2122,7 @@
             }
 
             // Regex literal /pattern/flags
-            const reMatch = s.match(/^\/(.+)\/([a-z]*)$/i);
+            const reMatch = s.match(REGEX_WHOLE);
             if (reMatch) {
                 // 預設不分大小寫
                 // g、y 會讓 test() 記住上次位置而漏掉結果，搜尋用不到，直接移除
