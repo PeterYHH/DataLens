@@ -1440,9 +1440,20 @@
                 : PASTE_PLACEHOLDER;
         }
 
-        // Excel、圖片、PDF 等不是文字檔：開頭有固定記號，或內容含有文字檔不會出現的空字元
-        function isBinaryContent(text) {
-            return /^(PK\x03\x04|%PDF-)/.test(text) || text.includes('\0');
+        // Excel、圖片、PDF、壓縮檔等不是文字檔。看原始位元組，才不受編碼設定影響
+        const BINARY_SIGNATURE = /^(PK\x03\x04|%PDF-\d|\xD0\xCF\x11\xE0|\x89PNG|\xFF\xD8\xFF|GIF8[79]a|\x1F\x8B|Rar!\x1A|7z\xBC\xAF)/;
+        function isBinaryContent(bytes) {
+            const [b0, b1] = bytes;
+            if ((b0 === 0xFF && b1 === 0xFE) || (b0 === 0xFE && b1 === 0xFF)) return false; // UTF-16 文字檔，瀏覽器會自動辨識
+            if (BINARY_SIGNATURE.test(String.fromCharCode(...bytes.subarray(0, 16)))) return true;
+            // 文字檔偶爾夾雜空字元沒關係；空字元很多，或同時有好幾種控制字元才算
+            let nulls = 0;
+            const controls = new Set();
+            bytes.forEach(b => {
+                if (b === 0) nulls++;
+                else if (b < 32 && b !== 9 && b !== 10 && b !== 13) controls.add(b);
+            });
+            return nulls > 0 && (nulls / bytes.length > 0.2 || controls.size >= 3);
         }
 
         // 連續開檔時只認最後一個；清空或改用貼上的內容後，還在讀的舊檔也作廢
@@ -1457,17 +1468,23 @@
             fileInput.value = ''; // 馬上清掉，之後才能再選同一個檔案
             loader.style.display = 'block';
             emptyState.style.display = 'none';
+            const finish = () => { loader.style.display = 'none'; restoreEmptyState(); };
+            const fail = () => { if (seq !== loadSeq) return; alert('讀取失敗'); finish(); };
             const reader = new FileReader();
             reader.onload = (e) => {
                 if (seq !== loadSeq) return;
-                const text = e.target.result;
-                if (isBinaryContent(text)) alert(`「${file.name}」不是文字檔，無法開啟，目前的資料沒有變動。\n\nExcel 檔請先另存成 CSV 再上傳。`);
-                else if (detectAndProcess(text, true)) setLastFile(file);
-                loader.style.display = 'none';
-                restoreEmptyState();
+                if (detectAndProcess(e.target.result, true)) setLastFile(file);
+                finish();
             };
-            reader.onerror = () => { if (seq !== loadSeq) return; alert('讀取失敗'); loader.style.display = 'none'; restoreEmptyState(); };
-            reader.readAsText(file, encodingSelect.value);
+            reader.onerror = fail;
+            // 先看檔案開頭，不是文字檔就不用整份讀完
+            file.slice(0, 65536).arrayBuffer().then(buffer => {
+                if (seq !== loadSeq) return;
+                if (isBinaryContent(new Uint8Array(buffer))) {
+                    alert(`「${file.name}」不是文字檔，無法開啟，目前的資料沒有變動。\n\nExcel 檔請先另存成 CSV 再上傳。`);
+                    finish();
+                } else reader.readAsText(file, encodingSelect.value);
+            }).catch(fail);
         }
 
         function detectAndProcess(text, shouldSave = false) {
