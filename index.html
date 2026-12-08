@@ -1607,9 +1607,12 @@
             // 預設顯示內容最多（筆數 × 欄數）的資料表
             keys.forEach(key => {
                 const arr = detectedArrays.get(key);
-                let colCount = 1;
-                if (arr.length > 0 && typeof arr[0] === 'object' && arr[0] !== null) colCount = Object.keys(arr[0]).length;
-                const score = arr.length * colCount;
+                // 欄數看前 100 筆，不能只看第一筆（可能剛好是空的）
+                const cols = new Set();
+                arr.slice(0, 100).forEach(item => {
+                    if (typeof item === 'object' && item !== null) Object.keys(item).forEach(k => cols.add(k));
+                });
+                const score = arr.length * Math.max(1, cols.size);
                 if (score > maxScore) { maxScore = score; bestKey = key; }
                 const option = document.createElement('option');
                 option.value = key;
