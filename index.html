@@ -632,19 +632,19 @@
     </div>
 
     <!-- Column Filter Dropdown -->
-    <div id="colFilterMenu" class="hidden fixed bg-white border border-gray-200 rounded-lg shadow-xl z-[100] w-64">
-        <div class="p-2.5 border-b border-gray-100">
+    <div id="colFilterMenu" class="hidden fixed flex flex-col bg-white border border-gray-200 rounded-lg shadow-xl z-[100] w-64" style="max-height: calc(100dvh - 16px);">
+        <div class="flex-none p-2.5 border-b border-gray-100">
             <div class="text-xs font-semibold text-gray-500 mb-2 truncate" id="colFilterTitle">篩選：</div>
             <input id="colFilterSearch" aria-label="搜尋篩選值" type="text" placeholder="搜尋值…" class="w-full text-sm border border-gray-300 rounded px-2 py-1.5 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
         </div>
-        <div class="px-2 py-1 border-b border-gray-100">
+        <div class="flex-none px-2 py-1 border-b border-gray-100">
             <label class="flex items-center gap-2 px-1 py-1 hover:bg-gray-50 cursor-pointer rounded select-none">
                 <input type="checkbox" id="colFilterSelectAll" class="h-3.5 w-3.5 text-indigo-600 rounded cursor-pointer">
                 <span class="text-sm text-gray-700 font-medium">全選</span>
             </label>
         </div>
-        <div id="colFilterList" class="overflow-y-auto custom-scrollbar p-1" style="max-height:210px;"></div>
-        <div class="p-2 border-t border-gray-100 flex items-center justify-between">
+        <div id="colFilterList" class="min-h-0 overflow-y-auto custom-scrollbar p-1" style="max-height:210px;"></div>
+        <div class="flex-none p-2 border-t border-gray-100 flex items-center justify-between">
             <button id="colFilterReset" class="text-sm text-gray-500 hover:text-red-500 px-2 py-1 rounded hover:bg-red-50 transition-colors">重設</button>
             <button id="colFilterApply" class="text-sm bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded transition-colors">套用</button>
         </div>
