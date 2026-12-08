@@ -2462,7 +2462,9 @@
 
         // Firefox 會把 "1A" 排到 "10" 後面，所以自己把文字拆成「數字」與「非數字」逐段比
         function compareTextByChunks(a, b) {
-            const as = a.match(/\d+|\D+/g) || [], bs = b.match(/\d+|\D+/g) || [];
+            // 全形數字 ０–９ 也要當數字比
+            const split = (s) => s.replace(/[０-９]/g, c => c.charCodeAt(0) - 0xFF10).match(/\d+|\D+/g) || [];
+            const as = split(a), bs = split(b);
             let tie = 0; // 只差大小寫時，等全部比完才用來分先後
             for (let i = 0; i < Math.min(as.length, bs.length); i++) {
                 let x = as[i], y = bs[i];
