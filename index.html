@@ -1358,6 +1358,9 @@
             // 彈窗裡是舊資料的內容，關閉並清掉
             closeModal(cellDetailModal);
             closeModal(colStatsModal);
+            colFilterVals = [];
+            colFilterSel = new Set();
+            colFilterList.replaceChildren();
             modalOpener = menuOpener = null; // 不再抓著舊表格的儲存格
             rowMarkPickerOrigIdx = -1;
             [cellDetailTitle, cellDetailMeta, cellDetailContent, colStatsName, colStatsTypeTag, colStatsContent].forEach(el => el.replaceChildren());
@@ -1371,8 +1374,6 @@
             cancelPendingLoad();
             resetTableState();
             detectedArrays = new Map();
-            colFilterVals = [];
-            colFilterSel = new Set();
             setLastFile(null);
             pasteInput.value = '';
             fileInput.value = '';
@@ -1562,6 +1563,8 @@
 
             if (!processCSV(text)) return false;
             updateFormatTag('CSV');
+            detectedArrays = new Map(); // 放掉上一份 JSON，不再佔記憶體
+            tableSelector.innerHTML = '';
             tableSelectorContainer.classList.add('hidden');
             return true;
         }
