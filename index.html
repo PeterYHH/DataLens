@@ -760,6 +760,12 @@
         let detectedArrays = new Map(); // 資料表名稱 → 陣列
         const STORAGE_KEY = 'datalens_raw_data';
         const META_KEY = 'datalens_meta'; // 解析設定，重新整理時要用同一套設定還原
+        // 瀏覽器封鎖網站資料時，連讀取 sessionStorage 都會出錯；讀和刪直接略過，寫入失敗由呼叫端決定怎麼提示
+        const storage = {
+            get(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } },
+            set(key, value) { sessionStorage.setItem(key, value); },
+            remove(key) { try { sessionStorage.removeItem(key); } catch (e) {} }
+        };
         let sessionMeta = {};
         let lastFile = null; // 目前表格來自哪個檔案；改編碼或分隔符號後按「轉換」會重讀它
         const PASTE_PLACEHOLDER = pasteInput.placeholder;
@@ -778,10 +784,10 @@
             faviconLink.href = 'data:image/svg+xml,' + encodeURIComponent(faviconSvg);
             document.head.appendChild(faviconLink);
 
-            dupHighlightEnabled = sessionStorage.getItem('datalens_dup_highlight') === '1';
+            dupHighlightEnabled = storage.get('datalens_dup_highlight') === '1';
             updateDupHighlightBtn();
 
-            const stored = sessionStorage.getItem(STORAGE_KEY);
+            const stored = storage.get(STORAGE_KEY);
             if (stored) {
                 restoreParseSettings();
                 const savedMarks = loadRowMarks(); // 解析資料時會清空標記，所以先讀出來
@@ -816,7 +822,7 @@
 
         dupHighlightBtn.addEventListener('click', () => {
             dupHighlightEnabled = !dupHighlightEnabled;
-            sessionStorage.setItem('datalens_dup_highlight', dupHighlightEnabled ? '1' : '0');
+            try { storage.set('datalens_dup_highlight', dupHighlightEnabled ? '1' : '0'); } catch (e) {}
             updateDupHighlightBtn();
             if (dupHighlightEnabled) {
                 applyDupHighlightDOM();
@@ -939,7 +945,7 @@
                 const savedMarks = markStore;
                 processJsonArray(detectedArrays.get(key), key);
                 restoreRowMarks(savedMarks);
-                if (sessionStorage.getItem(STORAGE_KEY) !== null) saveSessionMeta({ ...sessionMeta, table: key });
+                if (storage.get(STORAGE_KEY) !== null) saveSessionMeta({ ...sessionMeta, table: key });
             }
         });
 
@@ -1345,7 +1351,7 @@
             closeModal(cellDetailModal);
             closeModal(colStatsModal);
             [cellDetailTitle, cellDetailMeta, cellDetailContent, colStatsName, colStatsTypeTag, colStatsContent].forEach(el => el.replaceChildren());
-            sessionStorage.removeItem('datalens_row_marks');
+            storage.remove('datalens_row_marks');
             searchInput.value = '';
             searchInput.classList.remove('border-red-400', 'ring-1', 'ring-red-300');
             exportScope = 'view';
@@ -1458,28 +1464,28 @@
             // 解析成功才暫存，避免壞掉的內容蓋掉上一份
             if (ok && shouldSave) {
                 try {
-                    sessionStorage.setItem(STORAGE_KEY, text);
+                    storage.set(STORAGE_KEY, text);
                     saveSessionMeta({ delimiter: delimiterSelect.value, custom: customDelimiter.value, header: headerCheck.checked });
                 }
                 catch (e) {
                     clearSession(); // 不清掉的話，重新整理會跑出上一份資料
-                    showToast('檔案過大，重新整理後不會保留');
+                    showToast(/quota/i.test(e.name) ? '檔案過大，重新整理後不會保留' : '瀏覽器不允許暫存，重新整理後不會保留');
                 }
             }
             return ok;
         }
 
         function clearSession() {
-            [STORAGE_KEY, META_KEY, 'datalens_row_marks'].forEach(k => sessionStorage.removeItem(k));
+            [STORAGE_KEY, META_KEY, 'datalens_row_marks'].forEach(k => storage.remove(k));
         }
 
         function saveSessionMeta(meta) {
             sessionMeta = meta;
-            sessionStorage.setItem(META_KEY, JSON.stringify(meta));
+            storage.set(META_KEY, JSON.stringify(meta));
         }
 
         function restoreParseSettings() {
-            try { sessionMeta = JSON.parse(sessionStorage.getItem(META_KEY)) || {}; }
+            try { sessionMeta = JSON.parse(storage.get(META_KEY)) || {}; }
             catch (e) { sessionMeta = {}; }
             if (sessionMeta.delimiter === undefined) return;
             delimiterSelect.value = sessionMeta.delimiter;
@@ -2977,13 +2983,13 @@
         function saveRowMarks() {
             markStore.set(markTable, rowMarks);
             try {
-                sessionStorage.setItem('datalens_row_marks', JSON.stringify([...markStore].map(([table, marks]) => [table, [...marks]])));
+                storage.set('datalens_row_marks', JSON.stringify([...markStore].map(([table, marks]) => [table, [...marks]])));
             } catch (e) {}
         }
 
         function loadRowMarks() {
             try {
-                const stored = JSON.parse(sessionStorage.getItem('datalens_row_marks')) || [];
+                const stored = JSON.parse(storage.get('datalens_row_marks')) || [];
                 return new Map(stored.map(([table, marks]) => [table, new Map(marks)]));
             } catch (e) { return new Map(); }
         }
