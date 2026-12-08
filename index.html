@@ -750,6 +750,7 @@
         let pageSize = 100;
         let colFilters = new Map(); // colIndex → Set<string> 已選的值
         let colFilterVals = [];        // 篩選選單的所有值：[[值, 筆數], ...]
+        let colFilterRawKeys = new Set(); // 其中的非文字值（JSON 的 true、1 等）
         let colFilterSel = new Set();  // 選單中目前勾選的值（按「套用」才生效）
         const COL_FILTER_MAX = 500;    // 選單一次最多畫幾項，避免唯一值太多時卡住
         let colFilterMenuCol = -1; // 目前開啟篩選的欄位
@@ -792,7 +793,7 @@
                 restoreParseSettings();
                 const savedMarks = loadRowMarks(); // 解析資料時會清空標記，所以先讀出來
                 pasteInput.value = stored;
-                detectAndProcess(stored, false);
+                detectAndProcess(stored, false, sessionMeta.isJsonFile === true);
                 // 標記屬於當時選的那張 JSON 資料表，要先切回去
                 if (sessionMeta.table !== undefined && detectedArrays.has(sessionMeta.table)) {
                     tableSelector.value = sessionMeta.table;
@@ -1360,6 +1361,7 @@
             closeModal(colStatsModal);
             colFilterVals = [];
             colFilterSel = new Set();
+            colFilterRawKeys = new Set();
             colFilterList.replaceChildren();
             modalOpener = menuOpener = null; // 不再抓著舊表格的儲存格
             rowMarkPickerOrigIdx = -1;
@@ -1473,7 +1475,7 @@
             const reader = new FileReader();
             reader.onload = (e) => {
                 if (seq !== loadSeq) return;
-                if (detectAndProcess(e.target.result, true)) setLastFile(file);
+                if (detectAndProcess(e.target.result, true, /\.json$/i.test(file.name))) setLastFile(file);
                 finish();
             };
             reader.onerror = fail;
@@ -1487,14 +1489,15 @@
             }).catch(fail);
         }
 
-        function detectAndProcess(text, shouldSave = false) {
+        // isJsonFile：副檔名是 .json，內容只有單一值（42、"abc"）也當 JSON
+        function detectAndProcess(text, shouldSave = false, isJsonFile = false) {
             text = text.replace(/^\uFEFF/, ''); // 去掉檔頭的隱形字元 BOM
-            const ok = parseAndShow(text, shouldSave);
+            const ok = parseAndShow(text, shouldSave, isJsonFile);
             // 解析成功才暫存，避免壞掉的內容蓋掉上一份
             if (ok && shouldSave) {
                 try {
                     storage.set(STORAGE_KEY, text);
-                    saveSessionMeta({ delimiter: delimiterSelect.value, custom: customDelimiter.value, header: headerCheck.checked, encoding: encodingSelect.value });
+                    saveSessionMeta({ delimiter: delimiterSelect.value, custom: customDelimiter.value, header: headerCheck.checked, encoding: encodingSelect.value, isJsonFile });
                 }
                 catch (e) {
                     clearSession(); // 不清掉的話，重新整理會跑出上一份資料
@@ -1547,9 +1550,9 @@
             } catch (e) { return json; }
         }
 
-        function parseAndShow(text, askOnBadJson) {
+        function parseAndShow(text, askOnBadJson, isJsonFile) {
             const trimmed = text.trim();
-            if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+            if (trimmed.startsWith('[') || trimmed.startsWith('{') || (isJsonFile && trimmed !== '')) {
                 let json, parseError = null;
                 try { json = parseJsonKeepBigInt(trimmed); } catch (e) { parseError = e; }
                 if (!parseError) {
@@ -1577,6 +1580,7 @@
         }
 
         function analyzeAndProcessJSON(json) {
+            if (typeof json !== 'object' || json === null) json = [json];
             detectedArrays = new Map();
             tableSelector.innerHTML = '';
             // 名稱相同時加上編號，避免後者蓋掉前者（例如 "a.b" 與 a 底下的 b）
@@ -2860,11 +2864,25 @@
 
         // --- Column Filter ---
 
+        // 篩選用的值：JSON 的 true、1 等非文字值前面加記號，才不會跟文字 "true"、"1" 混在一起
+        const RAW_MARK = '\0';
+        function filterKey(v) {
+            const text = String(v ?? '');
+            return text === '' || typeof v === 'string' ? text : RAW_MARK + text;
+        }
+
+        // 選單上顯示的文字；同樣的內容有兩種型別時，註明哪個是文字
+        function filterLabel(key) {
+            if (key === '') return '(空值)';
+            if (key.startsWith(RAW_MARK)) return key.slice(1);
+            return colFilterRawKeys.has(RAW_MARK + key) ? `${key}（文字）` : key;
+        }
+
         function applyColFilters(rows) {
             if (colFilters.size === 0) return rows;
             return rows.filter(row => {
                 for (const [colIdx, selected] of colFilters) {
-                    if (!selected.has(String(row[colIdx] ?? ''))) return false;
+                    if (!selected.has(filterKey(row[colIdx]))) return false;
                 }
                 return true;
             });
@@ -2893,9 +2911,10 @@
             // 統計各值出現次數（基於全部資料）
             const freq = new Map();
             currentData.forEach(row => {
-                const v = String(row[colIndex] ?? '');
+                const v = filterKey(row[colIndex]);
                 freq.set(v, (freq.get(v) || 0) + 1);
             });
+            colFilterRawKeys = new Set([...freq.keys()].filter(key => key.startsWith(RAW_MARK)));
             colFilterVals = [...freq.entries()].sort((a, b) => b[1] - a[1]);
 
             // 目前的篩選選取（若無篩選則全選）
@@ -2916,7 +2935,7 @@
         // 符合選單搜尋字的值（比對完整內容，不是截斷後的預覽）
         function getColFilterMatches() {
             const term = colFilterSearch.value.toLowerCase();
-            return term ? colFilterVals.filter(([val]) => (val || '(空值)').toLowerCase().includes(term)) : colFilterVals;
+            return term ? colFilterVals.filter(([val]) => filterLabel(val).toLowerCase().includes(term)) : colFilterVals;
         }
 
         function renderColFilterList() {
@@ -2925,11 +2944,12 @@
             matches.slice(0, COL_FILTER_MAX).forEach(([val, count]) => {
                 const label = document.createElement('label');
                 label.className = 'flex items-center gap-2 px-1 py-1 hover:bg-gray-50 cursor-pointer rounded select-none';
-                const displayVal = val === '' ? '(空值)' : (val.length > 34 ? val.slice(0, 34) + '…' : val);
+                const fullLabel = filterLabel(val);
+                const displayVal = fullLabel.length > 34 ? fullLabel.slice(0, 34) + '…' : fullLabel;
                 label.innerHTML = `
                     <input type="checkbox" ${colFilterSel.has(val) ? 'checked' : ''}
                         class="h-3.5 w-3.5 text-indigo-600 rounded cursor-pointer flex-none col-filter-item-check">
-                    <span class="text-sm text-gray-700 flex-1 truncate" title="${escapeHtml(val)}">${escapeHtml(displayVal)}</span>
+                    <span class="text-sm text-gray-700 flex-1 truncate" title="${escapeHtml(val && fullLabel)}">${escapeHtml(displayVal)}</span>
                     <span class="text-xs text-gray-400 flex-none">${count}</span>
                 `;
                 // 直接用原始值，不經過 HTML 屬性（瀏覽器會改掉裡面的換行字元）
