@@ -732,6 +732,8 @@
 
         let currentData = [];
         let rowMarks = new Map(); // origRowIndex → 'red' | 'yellow' | 'green' | 'blue'
+        let markStore = new Map(); // 資料表名稱 → 該表的 rowMarks，切換 JSON 資料表時各自保留
+        let markTable = '';        // rowMarks 目前屬於哪張表（CSV 為空字串）
         let rowMarkPickerOrigIdx = -1;
         let dupHighlightEnabled = false;
         let displayedRows = [];
@@ -786,15 +788,11 @@
                 pasteInput.value = stored;
                 detectAndProcess(stored, false);
                 // 標記屬於當時選的那張 JSON 資料表，要先切回去
-                if (sessionMeta.table && detectedArrays.has(sessionMeta.table)) {
+                if (sessionMeta.table !== undefined && detectedArrays.has(sessionMeta.table)) {
                     tableSelector.value = sessionMeta.table;
                     processJsonArray(detectedArrays.get(sessionMeta.table), sessionMeta.table);
                 }
-                if (savedMarks.size > 0) {
-                    rowMarks = savedMarks;
-                    saveRowMarks();
-                    renderTableBodyOnly(displayedRows, true);
-                }
+                restoreRowMarks(savedMarks);
                 showToast('已還原上次的資料 (Session)');
             }
         });
@@ -938,7 +936,9 @@
         tableSelector.addEventListener('change', (e) => {
             const key = e.target.value;
             if (detectedArrays.has(key)) {
+                const savedMarks = markStore;
                 processJsonArray(detectedArrays.get(key), key);
+                restoreRowMarks(savedMarks);
                 if (sessionStorage.getItem(STORAGE_KEY) !== null) saveSessionMeta({ ...sessionMeta, table: key });
             }
         });
@@ -1337,7 +1337,9 @@
             hiddenColumns.clear();
             updateColVisStyles();
             colFilters.clear();
-            rowMarks.clear();
+            rowMarks = new Map();
+            markStore = new Map();
+            markTable = '';
             hideAllMenus();
             // 彈窗裡是舊資料的內容，關閉並清掉
             closeModal(cellDetailModal);
@@ -1589,6 +1591,7 @@
 
         function processJsonArray(dataArray, arrayName) {
             resetTableState();
+            markTable = arrayName;
 
             try {
                 const headerSet = new Set();
@@ -2953,16 +2956,26 @@
         });
 
         function saveRowMarks() {
+            markStore.set(markTable, rowMarks);
             try {
-                sessionStorage.setItem('datalens_row_marks', JSON.stringify([...rowMarks.entries()]));
+                sessionStorage.setItem('datalens_row_marks', JSON.stringify([...markStore].map(([table, marks]) => [table, [...marks]])));
             } catch (e) {}
         }
 
         function loadRowMarks() {
             try {
-                const stored = sessionStorage.getItem('datalens_row_marks');
-                return new Map(stored ? JSON.parse(stored) : []);
+                const stored = JSON.parse(sessionStorage.getItem('datalens_row_marks')) || [];
+                return new Map(stored.map(([table, marks]) => [table, new Map(marks)]));
             } catch (e) { return new Map(); }
+        }
+
+        // 解析或切換資料表會清空標記，完成後再把各表的標記放回來
+        function restoreRowMarks(store) {
+            if (store.size === 0) return;
+            markStore = store;
+            rowMarks = store.get(markTable) || new Map();
+            saveRowMarks();
+            if (rowMarks.size > 0) renderTableBodyOnly(displayedRows, true);
         }
 
         function escapeHtml(text) {
