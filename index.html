@@ -1311,7 +1311,17 @@
                     downloadBlob(JSON.stringify(jsonOutput, null, 2), `${baseName}.json`, 'application/json');
                     showToast('已匯出 JSON');
                 } else if (type === 'md') {
-                    const makeRow = (arr) => '| ' + arr.map(c => String(c ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/</g, '&lt;').replace(/\r\n?|\n/g, '<br>')).join(' | ') + ' |';
+                    // 會被當成語法的符號才跳脫，一般的 3*4、user_name、A & B 維持原樣
+                    const escapeMd = (v) => {
+                        let s = String(v ?? '').replace(/\\/g, '\\\\').replace(/&(?=#?\w+;)/g, '&amp;').replace(/\[(?=[^[\]]*\]\()/g, '\\[');
+                        ['*', '~', '`', '_'].forEach(ch => {
+                            // 單獨一個不會變格式；底線夾在字中間也不會
+                            const isFormat = s.split(ch).length > 2 && (ch !== '_' || /(^|[^\p{L}\p{N}_])_|_($|[^\p{L}\p{N}_])/u.test(s));
+                            if (isFormat) s = s.split(ch).join('\\' + ch);
+                        });
+                        return s.replace(/\|/g, '\\|').replace(/</g, '&lt;').replace(/\r\n?|\n/g, '<br>');
+                    };
+                    const makeRow = (arr) => '| ' + arr.map(escapeMd).join(' | ') + ' |';
                     let md = makeRow(exportHeaders) + '\n';
                     md += '| ' + exportHeaders.map(() => '---').join(' | ') + ' |\n';
                     exportRows.forEach(row => md += makeRow(row) + '\n');
