@@ -1493,7 +1493,7 @@
             if (ok && shouldSave) {
                 try {
                     storage.set(STORAGE_KEY, text);
-                    saveSessionMeta({ delimiter: delimiterSelect.value, custom: customDelimiter.value, header: headerCheck.checked });
+                    saveSessionMeta({ delimiter: delimiterSelect.value, custom: customDelimiter.value, header: headerCheck.checked, encoding: encodingSelect.value });
                 }
                 catch (e) {
                     clearSession(); // 不清掉的話，重新整理會跑出上一份資料
@@ -1515,6 +1515,7 @@
         function restoreParseSettings() {
             try { sessionMeta = JSON.parse(storage.get(META_KEY)) || {}; }
             catch (e) { sessionMeta = {}; }
+            if ([...encodingSelect.options].some(o => o.value === sessionMeta.encoding)) encodingSelect.value = sessionMeta.encoding;
             // 設定損壞時用預設值，資料才還原得了
             if (![...delimiterSelect.options].some(o => o.value === sessionMeta.delimiter)) return;
             delimiterSelect.value = sessionMeta.delimiter;
