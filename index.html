@@ -1516,11 +1516,12 @@
         function restoreParseSettings() {
             try { sessionMeta = JSON.parse(storage.get(META_KEY)) || {}; }
             catch (e) { sessionMeta = {}; }
-            if (sessionMeta.delimiter === undefined) return;
+            // 設定損壞時用預設值，資料才還原得了
+            if (![...delimiterSelect.options].some(o => o.value === sessionMeta.delimiter)) return;
             delimiterSelect.value = sessionMeta.delimiter;
-            customDelimiter.value = sessionMeta.custom;
+            customDelimiter.value = sessionMeta.custom ?? '';
             customDelimiter.classList.toggle('hidden', sessionMeta.delimiter !== 'custom');
-            headerCheck.checked = sessionMeta.header;
+            headerCheck.checked = sessionMeta.header !== false;
         }
 
         // 有效數字（去掉小數點、指數與前後的 0），用來判斷轉成 JS 數字後有沒有走樣
