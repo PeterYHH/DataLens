@@ -391,19 +391,19 @@
                             <i class="fas fa-search text-gray-400"></i>
                         </div>
                         <input type="text" id="searchInput" aria-label="搜尋資料" class="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="搜尋… 點 ⓘ 看進階語法">
-                        <button id="searchHelpBtn" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-indigo-600 focus:outline-none" title="進階搜尋語法說明">
+                        <button id="searchHelpBtn" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-indigo-600 focus:outline-none" aria-label="進階搜尋語法說明" title="進階搜尋語法說明">
                             <i class="fas fa-circle-info"></i>
                         </button>
                     </div>
 
                     <!-- Duplicate Highlight Toggle -->
-                    <button id="dupHighlightBtn" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-3 py-2 rounded-md text-sm font-medium shadow-sm flex items-center h-[38px]" title="標記重複值（同欄中相同的值）">
+                    <button id="dupHighlightBtn" aria-label="重複值標記" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-3 py-2 rounded-md text-sm font-medium shadow-sm flex items-center h-[38px]" title="標記重複值（同欄中相同的值）">
                         <i class="fas fa-clone mr-1"></i> <span class="hidden sm:inline">重複值</span>
                     </button>
 
                     <!-- Column Visibility Button & Dropdown -->
                     <div class="relative">
-                        <button id="colVisBtn" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-3 py-2 rounded-md text-sm font-medium shadow-sm flex items-center h-[38px]" title="欄位設定">
+                        <button id="colVisBtn" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-3 py-2 rounded-md text-sm font-medium shadow-sm flex items-center h-[38px]" aria-label="欄位設定" title="欄位設定">
                             <i class="fas fa-columns mr-1"></i> <span class="hidden sm:inline">欄位</span>
                         </button>
                         <div id="colVisMenu" class="hidden absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-md shadow-lg z-50 max-h-80 overflow-y-auto custom-scrollbar p-2">
@@ -430,11 +430,11 @@
                     <!-- Top Pagination Nav (有資料時永遠顯示) -->
                     <div id="toolbarPageNav" class="hidden items-center gap-1 border-l border-gray-200 pl-2">
                         <div id="topPageNavControls" class="hidden items-center gap-1">
-                            <button id="topPrevPageBtn" class="px-1.5 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-gray-600" title="上一頁">
+                            <button id="topPrevPageBtn" class="px-1.5 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-gray-600" aria-label="上一頁" title="上一頁">
                                 <i class="fas fa-chevron-left text-xs"></i>
                             </button>
                             <span class="text-sm text-gray-600 flex items-center gap-1">第 <input id="topPageInput" aria-label="頁碼" type="text" inputmode="numeric" value="1" class="w-10 text-center font-semibold text-indigo-600 border border-gray-300 rounded px-1 py-0.5 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-xs" title="輸入頁碼後按 Enter 跳頁">/<span id="topTotalPagesDisplay" class="font-semibold">1</span> 頁</span>
-                            <button id="topNextPageBtn" class="px-1.5 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-gray-600" title="下一頁">
+                            <button id="topNextPageBtn" class="px-1.5 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-gray-600" aria-label="下一頁" title="下一頁">
                                 <i class="fas fa-chevron-right text-xs"></i>
                             </button>
                         </div>
@@ -453,10 +453,10 @@
 
                     <!-- Action Buttons -->
                     <div class="flex items-center gap-1">
-                        <button id="inputToggleBtn" class="text-gray-500 hover:bg-gray-100 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="收合輸入區">
+                        <button id="inputToggleBtn" aria-label="輸入區" aria-expanded="true" class="text-gray-500 hover:bg-gray-100 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="收合輸入區">
                             <i class="fas fa-chevron-up"></i>
                         </button>
-                        <button onclick="document.getElementById('fileInput').click()" class="text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="重選檔案">
+                        <button onclick="document.getElementById('fileInput').click()" class="text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" aria-label="重選檔案" title="重選檔案">
                             <i class="fas fa-folder-open sm:hidden"></i><span class="hidden sm:inline">重選</span>
                         </button>
 
@@ -464,27 +464,27 @@
                             <i class="fas fa-filter mr-1 text-[10px]"></i><span id="exportScopeLabel">目前結果</span>
                         </button>
 
-                        <button id="exportBtn" class="text-green-600 hover:bg-green-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="匯出為 Excel">
+                        <button id="exportBtn" class="text-green-600 hover:bg-green-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" aria-label="匯出為 Excel" title="匯出為 Excel">
                             <i class="fas fa-file-excel"></i>
                         </button>
 
-                        <button id="exportCsvBtn" class="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="匯出為 CSV">
+                        <button id="exportCsvBtn" class="text-blue-600 hover:bg-blue-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" aria-label="匯出為 CSV" title="匯出為 CSV">
                             <i class="fas fa-file-csv"></i>
                         </button>
 
-                        <button id="exportJsonBtn" class="text-purple-600 hover:bg-purple-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="匯出為 JSON">
+                        <button id="exportJsonBtn" class="text-purple-600 hover:bg-purple-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" aria-label="匯出為 JSON" title="匯出為 JSON">
                             <i class="fas fa-file-code"></i>
                         </button>
 
-                        <button id="exportMdBtn" class="text-gray-600 hover:bg-gray-100 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="複製為 Markdown">
+                        <button id="exportMdBtn" class="text-gray-600 hover:bg-gray-100 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" aria-label="複製為 Markdown" title="複製為 Markdown">
                             <i class="fab fa-markdown"></i>
                         </button>
 
-                        <button id="kbdHelpBtn" class="text-gray-500 hover:bg-gray-100 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" title="鍵盤快速鍵 (?)">
+                        <button id="kbdHelpBtn" class="text-gray-500 hover:bg-gray-100 px-2 py-1 rounded text-sm font-medium whitespace-nowrap" aria-label="鍵盤快速鍵" title="鍵盤快速鍵 (?)">
                             <i class="fas fa-keyboard"></i>
                         </button>
 
-                        <button id="clearBtn" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap ml-1" title="清空資料">
+                        <button id="clearBtn" class="text-red-500 hover:bg-red-50 px-2 py-1 rounded text-sm font-medium whitespace-nowrap ml-1" aria-label="清空資料" title="清空資料">
                             <i class="fas fa-trash-alt"></i>
                         </button>
                     </div>
@@ -533,11 +533,11 @@
                     <span>筆</span>
                 </div>
                 <div id="pageNavControls" class="flex items-center gap-3 text-gray-700">
-                    <button id="prevPageBtn" class="px-2 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors" title="上一頁">
+                    <button id="prevPageBtn" class="px-2 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors" aria-label="上一頁" title="上一頁">
                         <i class="fas fa-chevron-left text-xs"></i>
                     </button>
                     <span class="flex items-center gap-1 text-sm">第 <input id="pageInput" aria-label="頁碼" type="text" inputmode="numeric" value="1" class="w-12 text-center font-semibold text-indigo-600 border border-gray-300 rounded px-1 py-0.5 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm" title="輸入頁碼後按 Enter 跳頁"> / <span id="totalPagesDisplay" class="font-semibold">1</span> 頁</span>
-                    <button id="nextPageBtn" class="px-2 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors" title="下一頁">
+                    <button id="nextPageBtn" class="px-2 py-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors" aria-label="下一頁" title="下一頁">
                         <i class="fas fa-chevron-right text-xs"></i>
                     </button>
                 </div>
@@ -556,7 +556,7 @@
         <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 flex flex-col" id="cellDetailDialog" role="dialog" aria-modal="true" aria-label="儲存格內容" style="max-height: 80vh;">
             <div class="flex justify-between items-center mb-3 flex-none">
                 <h2 class="text-lg font-bold text-gray-900 flex items-center"><i class="fas fa-align-left text-indigo-600 mr-2"></i><span id="cellDetailTitle">儲存格內容</span></h2>
-                <button id="cellDetailCloseBtn" class="text-gray-400 hover:text-gray-600 text-xl leading-none" title="關閉 (Esc)">&times;</button>
+                <button id="cellDetailCloseBtn" class="text-gray-400 hover:text-gray-600 text-xl leading-none" aria-label="關閉" title="關閉 (Esc)">&times;</button>
             </div>
             <div class="text-xs text-gray-500 mb-2 flex-none" id="cellDetailMeta">— 字 / — 行</div>
             <div class="flex-grow overflow-auto custom-scrollbar bg-gray-50 border border-gray-200 rounded-md p-3 font-mono text-sm whitespace-pre-wrap break-words text-gray-800" id="cellDetailContent" tabindex="0" style="min-height: 120px;"></div>
@@ -571,7 +571,7 @@
         <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 flex flex-col" id="colStatsDialog" role="dialog" aria-modal="true" aria-label="欄位統計" style="max-height: 80vh;">
             <div class="flex justify-between items-center mb-4 flex-none">
                 <h2 class="text-lg font-bold text-gray-900 flex items-center"><i class="fas fa-chart-simple text-indigo-600 mr-2"></i><span>欄位統計</span><span id="colStatsName" class="ml-2 text-sm font-normal text-gray-500 truncate"></span></h2>
-                <button id="colStatsCloseBtn" class="text-gray-400 hover:text-gray-600 text-xl leading-none" title="關閉 (Esc)">&times;</button>
+                <button id="colStatsCloseBtn" class="text-gray-400 hover:text-gray-600 text-xl leading-none" aria-label="關閉" title="關閉 (Esc)">&times;</button>
             </div>
             <div id="colStatsTypeTag" class="flex-none mb-3"></div>
             <div class="flex-grow overflow-auto custom-scrollbar" id="colStatsContent" tabindex="0"></div>
@@ -580,10 +580,10 @@
 
     <!-- Keyboard Shortcuts Modal -->
     <div id="kbdHelpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 overflow-y-auto custom-scrollbar" id="kbdHelpDialog" role="dialog" aria-modal="true" aria-label="鍵盤快速鍵" style="max-height: 80vh;">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 overflow-y-auto custom-scrollbar" id="kbdHelpDialog" tabindex="0" role="dialog" aria-modal="true" aria-label="鍵盤快速鍵" style="max-height: 80vh;">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-lg font-bold text-gray-900 flex items-center"><i class="fas fa-keyboard text-indigo-600 mr-2"></i>鍵盤快速鍵</h2>
-                <button id="kbdHelpCloseBtn" class="text-gray-400 hover:text-gray-600 text-xl leading-none" title="關閉 (Esc)">&times;</button>
+                <button id="kbdHelpCloseBtn" class="text-gray-400 hover:text-gray-600 text-xl leading-none" aria-label="關閉" title="關閉 (Esc)">&times;</button>
             </div>
             <div class="space-y-3 text-sm">
                 <div class="flex justify-between items-center"><span class="text-gray-700">聚焦搜尋框</span><span class="kbd">/</span></div>
@@ -621,11 +621,11 @@
     <div id="rowMarkMenu" class="hidden fixed bg-white border border-gray-200 rounded-xl shadow-xl z-[110] p-3" style="min-width:160px;">
         <div class="text-xs font-semibold text-gray-500 mb-2.5">標記顏色</div>
         <div class="flex items-center gap-2.5 mb-2.5">
-            <button data-color="red"    class="row-mark-color-btn w-7 h-7 rounded-full bg-red-400 hover:bg-red-500"    title="紅色"></button>
-            <button data-color="yellow" class="row-mark-color-btn w-7 h-7 rounded-full bg-yellow-400 hover:bg-yellow-500" title="黃色"></button>
-            <button data-color="green"  class="row-mark-color-btn w-7 h-7 rounded-full bg-green-400 hover:bg-green-500"  title="綠色"></button>
-            <button data-color="blue"   class="row-mark-color-btn w-7 h-7 rounded-full bg-blue-400 hover:bg-blue-500"   title="藍色"></button>
-            <button data-color=""       class="row-mark-color-btn w-7 h-7 rounded-full bg-gray-100 border border-dashed border-gray-400 hover:bg-gray-200 flex items-center justify-center" title="清除標記">
+            <button data-color="red"    class="row-mark-color-btn w-7 h-7 rounded-full bg-red-400 hover:bg-red-500"    aria-label="紅色" title="紅色"></button>
+            <button data-color="yellow" class="row-mark-color-btn w-7 h-7 rounded-full bg-yellow-400 hover:bg-yellow-500" aria-label="黃色" title="黃色"></button>
+            <button data-color="green"  class="row-mark-color-btn w-7 h-7 rounded-full bg-green-400 hover:bg-green-500"  aria-label="綠色" title="綠色"></button>
+            <button data-color="blue"   class="row-mark-color-btn w-7 h-7 rounded-full bg-blue-400 hover:bg-blue-500"   aria-label="藍色" title="藍色"></button>
+            <button data-color=""       class="row-mark-color-btn w-7 h-7 rounded-full bg-gray-100 border border-dashed border-gray-400 hover:bg-gray-200 flex items-center justify-center" aria-label="清除標記" title="清除標記">
                 <i class="fas fa-times text-gray-400 text-xs"></i>
             </button>
         </div>
@@ -1991,6 +1991,7 @@
         }
 
         function updateDupHighlightBtn() {
+            dupHighlightBtn.setAttribute('aria-pressed', dupHighlightEnabled);
             if (dupHighlightEnabled) {
                 dupHighlightBtn.className = 'bg-amber-400 border border-amber-400 text-white hover:bg-amber-500 px-3 py-2 rounded-md text-sm font-medium shadow-sm flex items-center h-[38px]';
                 dupHighlightBtn.title = '關閉重複值標記';
